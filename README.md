@@ -1,7 +1,7 @@
 # TAM — Curso 2026
 
 Materiales de **Teoría de Aprendizaje de Máquina (2026-2)** de
-**Cristian David Dorado Gomez**, Juan Diego Restrepo: los talleres del curso y los parciales resueltos.
+**Cristian David Dorado Gomez**, **Juan Diego Restrepo**: los talleres del curso y los parciales resueltos.
 
 La práctica central es la clasificación de dígitos escritos a mano con MNIST: un
 cuaderno que entrena una red densa y una app de Streamlit que la usa para predecir
