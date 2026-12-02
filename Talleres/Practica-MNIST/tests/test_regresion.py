@@ -103,3 +103,37 @@ def test_la_pestana_explica_principio_y_mecanismo(trained_artifact):
     assert "(XᵀX)⁻¹Xᵀy" in markdown
     assert "descenso de gradiente" in markdown
     assert "Piso teórico σ²" in [metric.label for metric in app.metric]
+
+
+def test_particion_no_solapa_y_cubre_todos_los_puntos():
+    """Entrenamiento y prueba son disjuntos y juntos cubren el conjunto completo."""
+    entrenamiento, prueba = backend.particion(100, semilla=42)
+
+    assert len(set(entrenamiento) & set(prueba)) == 0
+    assert sorted(np.concatenate([entrenamiento, prueba]).tolist()) == list(range(100))
+    assert len(prueba) == 20
+
+
+def test_particion_es_reproducible_y_depende_de_la_semilla():
+    """La misma semilla da la misma partición; otra semilla, otra."""
+    primera = backend.particion(200, semilla=7)
+    segunda = backend.particion(200, semilla=7)
+    otra = backend.particion(200, semilla=8)
+
+    assert np.array_equal(primera[0], segunda[0])
+    assert not np.array_equal(primera[1], otra[1])
+
+
+def test_las_metricas_de_prueba_son_fuera_de_muestra():
+    """El ajuste no puede ver los puntos de prueba: con ruido puro, el error lo refleja.
+
+    Con pendiente 0 y solo ruido, un ajuste en-muestra achica el error de prueba por debajo
+    de σ². Ajustando solo con entrenamiento, el MSE de prueba ronda σ² o lo supera.
+    """
+    x, y = backend.datos_lineales(pendiente=0.0, ordenada=0.0, ruido=1.0, puntos=400, semilla=3)
+    entrenamiento, prueba = backend.particion(len(x), semilla=3)
+
+    coeficientes = backend.ajuste_cerrado(x[entrenamiento], y[entrenamiento])
+    error_prueba = backend.metricas(y[prueba], backend.predecir(coeficientes, x[prueba]))
+
+    assert error_prueba["mse"] >= 0.75, "un MSE de prueba muy por debajo de σ² delata fuga"

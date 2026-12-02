@@ -56,6 +56,25 @@ def diseno(x: np.ndarray) -> np.ndarray:
     return np.column_stack([x, np.ones_like(x)])
 
 
+def particion(
+    cantidad: int,
+    semilla: int = SEMILLA,
+    fraccion_prueba: float = 0.2,
+) -> tuple[np.ndarray, np.ndarray]:
+    """Índices de entrenamiento y de prueba, mezclados con semilla fija.
+
+    Los puntos de una regresión son independientes, así que mezclarlos no filtra información
+    (en una serie de tiempo sí, y por eso allí el corte es por tiempo). Lo que importa es el
+    orden: el estimador se ajusta **solo** con entrenamiento y se evalúa con prueba. Si ve los
+    puntos de prueba, el error que se informa es en-muestra y puede quedar por debajo del piso
+    `σ²`, que es justo lo que la pestaña advierte como señal de fuga.
+    """
+    generador = np.random.default_rng(semilla)
+    orden = generador.permutation(int(cantidad))
+    corte = min(max(1, int(round(cantidad * fraccion_prueba))), cantidad - 1)
+    return np.sort(orden[corte:]), np.sort(orden[:corte])
+
+
 def ajuste_cerrado(x: np.ndarray, y: np.ndarray) -> Coeficientes:
     """Solución de mínimos cuadrados en forma cerrada: `w = (XᵀX)⁻¹Xᵀy`."""
     w = np.linalg.lstsq(diseno(x), np.asarray(y, dtype=np.float64).ravel(), rcond=None)[0]

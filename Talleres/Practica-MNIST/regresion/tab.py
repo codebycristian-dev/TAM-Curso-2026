@@ -44,9 +44,12 @@ def _red_densa(
     semilla: int,
     epocas: int,
 ) -> backend.Coeficientes:
-    """Entrena `Dense(1)` una sola vez por combinación de controles."""
+    """Entrena `Dense(1)` una sola vez por combinación de controles, solo con entrenamiento."""
     x, y = backend.datos_lineales(pendiente, ordenada, ruido, puntos, semilla)
-    return backend.entrenar_densa(x, y, epocas=epocas, semilla=semilla)
+    entrenamiento, _ = backend.particion(len(x), semilla)
+    return backend.entrenar_densa(
+        x[entrenamiento], y[entrenamiento], epocas=epocas, semilla=semilla
+    )
 
 
 def _controles() -> dict:
@@ -89,13 +92,13 @@ def _controles() -> dict:
     }
 
 
-def _ajustar(opciones: dict) -> tuple[backend.Coeficientes, str]:
-    """Devuelve los coeficientes del estimador elegido y una nota para mostrarlo."""
-    x, y = backend.datos_lineales(
-        opciones["pendiente"], opciones["ordenada"], opciones["ruido"], opciones["puntos"], opciones["semilla"]
-    )
+def _ajustar(opciones: dict, x_entrenamiento, y_entrenamiento) -> tuple[backend.Coeficientes, str]:
+    """Devuelve los coeficientes del estimador elegido, ajustado solo con entrenamiento."""
     if opciones["modelo"] == "Ridge":
-        return backend.ajuste_ridge(x, y, opciones["lam"]), f"λ = {opciones['lam']:.0f}"
+        return (
+            backend.ajuste_ridge(x_entrenamiento, y_entrenamiento, opciones["lam"]),
+            f"λ = {opciones['lam']:.0f}",
+        )
     if opciones["modelo"] == "Red densa":
         coeficientes = _red_densa(
             opciones["pendiente"],
@@ -106,8 +109,7 @@ def _ajustar(opciones: dict) -> tuple[backend.Coeficientes, str]:
             opciones["epocas"],
         )
         return coeficientes, f"{opciones['epocas']} épocas"
-
-    return backend.ajuste_cerrado(x, y), "sin regularización"
+    return backend.ajuste_cerrado(x_entrenamiento, y_entrenamiento), "sin regularización"
 
 
 def _graficos(x, y, coeficientes, verdad, particion, sigma) -> None:
@@ -143,13 +145,16 @@ def _graficos(x, y, coeficientes, verdad, particion, sigma) -> None:
         st.caption("Si los residuos tienen forma (curva, embudo), el modelo no capturó algo; si son ruido, quedan entre las líneas ±σ.")
 
 
-def _tabla(opciones: dict, x, y) -> None:
-    """Compara los estimadores cerrados contra la verdad y muestra sus métricas."""
+def _tabla(opciones: dict, x_entrenamiento, y_entrenamiento) -> None:
+    """Compara los estimadores cerrados contra la verdad, ajustados con entrenamiento."""
     verdad = backend.Coeficientes(pendiente=opciones["pendiente"], ordenada=opciones["ordenada"])
     filas = [{"Estimador": "Verdad", "Pendiente": verdad.pendiente, "Ordenada": verdad.ordenada}]
     for nombre, coeficientes in (
-        ("Solución cerrada", backend.ajuste_cerrado(x, y)),
-        (f"Ridge (λ={opciones['lam']:.0f})", backend.ajuste_ridge(x, y, opciones["lam"])),
+        ("Solución cerrada", backend.ajuste_cerrado(x_entrenamiento, y_entrenamiento)),
+        (
+            f"Ridge (λ={opciones['lam']:.0f})",
+            backend.ajuste_ridge(x_entrenamiento, y_entrenamiento, opciones["lam"]),
+        ),
     ):
         filas.append(
             {"Estimador": nombre, "Pendiente": coeficientes.pendiente, "Ordenada": coeficientes.ordenada}
@@ -175,16 +180,21 @@ def render_regresion_tab() -> None:
     )
     verdad = backend.Coeficientes(pendiente=opciones["pendiente"], ordenada=opciones["ordenada"])
 
-    coeficientes, nota = _ajustar(opciones)
-    generador = np.random.default_rng(opciones["semilla"])
-    indice_prueba = generador.permutation(len(x))[: max(1, len(x) // 5)]
+    # La partición va primero: el estimador se ajusta solo con entrenamiento y se evalúa con
+    # puntos que nunca vio. Al revés, el error de prueba es en-muestra y el piso σ² se viola.
+    indice_entrenamiento, indice_prueba = backend.particion(len(x), opciones["semilla"])
     particion = np.array(["entrenamiento"] * len(x))
     particion[indice_prueba] = "prueba"
 
+    coeficientes, nota = _ajustar(
+        opciones, x[indice_entrenamiento], y[indice_entrenamiento]
+    )
+
     prediccion = backend.predecir(coeficientes, x)
-    en_prueba = particion == "prueba"
-    resultado_train = backend.metricas(y[~en_prueba], prediccion[~en_prueba])
-    resultado_test = backend.metricas(y[en_prueba], prediccion[en_prueba])
+    resultado_train = backend.metricas(
+        y[indice_entrenamiento], prediccion[indice_entrenamiento]
+    )
+    resultado_test = backend.metricas(y[indice_prueba], prediccion[indice_prueba])
 
     columnas = st.columns(4)
     columnas[0].metric("Estimador", opciones["modelo"], delta=nota, delta_color="off")
@@ -208,7 +218,7 @@ def render_regresion_tab() -> None:
     _graficos(x, y, coeficientes, verdad, particion, opciones["ruido"])
     st.divider()
     st.markdown("**Coeficientes recuperados**")
-    _tabla(opciones, x, y)
+    _tabla(opciones, x[indice_entrenamiento], y[indice_entrenamiento])
     st.caption(
         "Con una sola variable y cientos de puntos, ridge casi no mueve la recta: su efecto "
         "aparece con pocos datos o muchas variables, que es el caso del Parcial 1."
