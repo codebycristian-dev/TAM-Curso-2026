@@ -190,7 +190,6 @@ def answer_question(
     ]
     if not usable:
         return REFUSAL
-
     context = "\n\n".join(
         f"[{document.metadata.get('source', 'PDF')}, "
         f"pág. {document.metadata.get('page_number', 0)}] {document.page_content}"
@@ -208,4 +207,23 @@ def answer_question(
         f"Fragmentos recuperados:\n{context}\n\n"
         f"{history}Usuario: {question}\nAsistente:"
     )
-    return get_llm(model_name).invoke(prompt).content.strip()
+    answer = get_llm(model_name).invoke(prompt).content.strip()
+    if answer.startswith("No puedo responder"):
+        return REFUSAL
+    return f"{answer}\n\n{_sources_block(usable)}"
+
+
+def _sources_block(matches: list[tuple[object, float]]) -> str:
+    """Arma las citas con el código, no con el modelo.
+
+    Un modelo chico omite las citas aunque se las pida el arnés, así que el bloque de fuentes
+    sale de los fragmentos recuperados: la trazabilidad no depende de que el modelo obedezca.
+    """
+    seen: list[str] = []
+    for document, _ in matches:
+        source = document.metadata.get("source", "PDF")
+        page = document.metadata.get("page_number", 0)
+        entry = f"- {source}, pág. {page}"
+        if entry not in seen:
+            seen.append(entry)
+    return "**Fuentes consultadas**\n" + "\n".join(seen[:4])

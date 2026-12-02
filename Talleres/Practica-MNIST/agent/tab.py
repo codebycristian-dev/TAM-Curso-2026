@@ -7,7 +7,7 @@ tumbar la app entera.
 
 import streamlit as st
 
-MODELS = ["qwen2.5:1.5b", "llama3.2:3b", "qwen2.5:7b", "llama3.1:8b"]
+MODELS = ["llama3.2:3b", "qwen2.5:1.5b", "qwen2.5:7b", "llama3.1:8b"]
 RETRO_CSS = """
 <style>
 .st-key-agente {
