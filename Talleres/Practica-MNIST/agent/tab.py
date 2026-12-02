@@ -67,12 +67,32 @@ def _error_de_conexion(model_name: str) -> str:
     return NO_OLLAMA.format(model=model_name)
 
 
+def _index(backend, files: list[tuple[str, bytes]], model_name: str) -> bool:
+    """Indexa archivos en la colección de la sesión. Devuelve si salió bien."""
+    try:
+        st.session_state.agente_vectorstore = backend.index_pdfs(
+            files, st.session_state.agente_vectorstore
+        )
+    except ValueError as error:
+        st.error(str(error))
+        return False
+    except Exception as error:  # noqa: BLE001 - la UI no puede caerse por Ollama
+        st.error(f"{_error_de_conexion(model_name)} Detalle: {error}")
+        return False
+
+    st.session_state.agente_archivos = backend.indexed_filenames(
+        st.session_state.agente_vectorstore
+    )
+    st.success("Documentos indexados.")
+    return True
+
+
 def _controls(backend) -> str:
-    """Panel de control de la pestaña: modelo, PDFs e índice. Devuelve el modelo elegido."""
+    """Panel de control de la pestaña: modelo, biblioteca base, PDFs e índice."""
     st.markdown("### Agente local de circuitos y dispositivos")
     st.caption(
-        "Responde solo con los PDFs que cargues. Usa Ollama en tu equipo: ningún documento "
-        "sale de la máquina."
+        "Responde solo con los PDFs que cargues o con la biblioteca base. Usa Ollama en tu "
+        "equipo: ningún documento sale de la máquina."
     )
 
     models_column, documents_column = st.columns([2, 3], gap="large")
@@ -89,27 +109,27 @@ def _controls(backend) -> str:
             st.rerun()
 
     with documents_column:
+        books = backend.base_book_names()
+        st.caption(
+            "Biblioteca base: "
+            + ", ".join(books)
+            + ". Las fuentes y licencias están en `agent/docs/FUENTES.md`."
+        )
+        if st.button(
+            f"Indexar biblioteca base ({len(books)} libros)",
+            key="agente_base",
+            type="primary",
+        ):
+            _index(backend, backend.base_documents(), model_name)
+
         uploaded = st.file_uploader(
             "PDFs de circuitos y dispositivos",
             type=["pdf"],
             accept_multiple_files=True,
             key="agente_pdfs",
         )
-        if st.button("Indexar PDFs", key="agente_indexar", type="primary"):
-            files = [(file.name, file.getvalue()) for file in uploaded or []]
-            try:
-                st.session_state.agente_vectorstore = backend.index_pdfs(
-                    files, st.session_state.agente_vectorstore
-                )
-            except ValueError as error:
-                st.error(str(error))
-            except Exception as error:  # noqa: BLE001 - la UI no puede caerse por Ollama
-                st.error(f"{_error_de_conexion(model_name)} Detalle: {error}")
-            else:
-                st.session_state.agente_archivos = backend.indexed_filenames(
-                    st.session_state.agente_vectorstore
-                )
-                st.success("Documentos indexados.")
+        if st.button("Indexar PDFs subidos", key="agente_indexar"):
+            _index(backend, [(file.name, file.getvalue()) for file in uploaded or []], model_name)
 
         if st.session_state.agente_archivos:
             st.caption("ARCHIVOS INDEXADOS")

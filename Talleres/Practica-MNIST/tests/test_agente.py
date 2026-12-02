@@ -70,6 +70,33 @@ def test_prompt_keeps_the_domain_and_the_refusal_text():
     assert "pág. N" in prompt
 
 
+def test_base_library_ships_the_three_cited_books():
+    """La biblioteca base viaja con la pestaña: tres PDFs reales, citados y con licencia."""
+    names = backend.base_book_names()
+
+    assert names == [
+        "fiore-dispositivos-semiconductores.pdf",
+        "kuphaldt-dc-vol1.pdf",
+        "kuphaldt-semiconductores-vol3.pdf",
+    ]
+    for name, content in backend.base_documents():
+        assert content.startswith(b"%PDF"), f"{name} no es un PDF"
+        assert len(content) > 1_000_000, f"{name} parece incompleto"
+
+
+def test_base_library_sources_document_citation_and_license():
+    """Cada libro base tiene fuente, licencia y hash en `FUENTES.md`."""
+    sources = (backend.BASE_DIR / "FUENTES.md").read_text(encoding="utf-8")
+
+    for name in backend.base_book_names():
+        assert name in sources, f"falta la ficha de {name}"
+    assert "ibiblio.org/kuphaldt/electricCircuits/DC/DC.pdf" in sources
+    assert "ibiblio.org/kuphaldt/electricCircuits/Semi/SEMI.pdf" in sources
+    assert "mvcc.edu/users/faculty/jfiore/books/SemiconductorDevices.pdf" in sources
+    assert "CC BY-NC-SA 4.0" in sources, "el libro de Fiore no es de dominio público"
+    assert "Creative Commons" in sources
+
+
 def test_agent_tab_renders_its_controls_without_touching_ollama(trained_artifact):
     """La pestaña se dibuja con sus controles y no llama a Ollama al renderizar."""
     app = AppTest.from_file(APP_FILE, default_timeout=TIMEOUT).run()
@@ -79,7 +106,8 @@ def test_agent_tab_renders_its_controls_without_touching_ollama(trained_artifact
     assert "Agente local de circuitos y dispositivos" in markdown
 
     labels = [button.label for button in app.button]
-    assert "Indexar PDFs" in labels
+    assert "Indexar PDFs subidos" in labels
+    assert "Indexar biblioteca base (3 libros)" in labels
     assert "Limpiar chat" in labels
     assert "Quitar documentos" in labels
 

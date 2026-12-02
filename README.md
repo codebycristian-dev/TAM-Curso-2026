@@ -33,6 +33,7 @@ TAM-Curso-2026/
 | `entrenar_comparacion.py` | Entrena la densa 64-64 y la convolucional del cuaderno de clase y guarda sus artefactos en `modelo/comparacion/` |
 | `tam_mnist/` | Núcleo reutilizable: preprocesamiento de imágenes (`preproceso.py`), modelo del cuaderno (`modelo.py`) y las dos redes comparadas (`comparacion.py`) |
 | `agent/` | Pestaña del agente: `backend.py` (recuperación con Chroma y Ollama, guardrail de dominio), `tab.py` (interfaz) y `prompt.md` (arnés del dominio) |
+| `agent/docs/` | Biblioteca base del agente: tres libros de acceso abierto de circuitos y dispositivos, con fuentes, licencias y `sha256` en `FUENTES.md` |
 | `tests/` | 47 tests de preprocesamiento, modelo, comparación, app y agente, sin navegador ni red |
 | `muestras-reales/` | Seis fotos de dígitos hechos a mano con lapicera, para probar la app con fotos reales |
 | `experimentos/` | Cuadernos de clase: red densa, convolucional simple y convolucional con pooling |
@@ -62,11 +63,28 @@ python entrenar_comparacion.py                 # las dos redes, 5 épocas
 python entrenar_comparacion.py --redes densa   # sólo una de las dos
 ```
 
-**El agente.** La pestaña `Agente` responde únicamente con los PDFs que cargues: arma un
-índice Chroma en memoria con los embeddings `nomic-embed-text` de Ollama y contesta citando
-archivo y página. Sin documentos indexados no contesta con conocimiento general, y cualquier
-pregunta fuera de circuitos y dispositivos recibe un rechazo fijo. Todo corre en la máquina;
-lo único que hay que tener andando es Ollama:
+**El agente.** La pestaña `Agente` responde únicamente con documentos de circuitos y
+dispositivos. Hay dos caminos para darle material:
+
+- **Biblioteca base** (botón `Indexar biblioteca base`): tres libros de acceso abierto que
+  viajan con el repositorio en `agent/docs/` y cubren los conceptos básicos de circuitos y de
+  dispositivos semiconductores.
+- **PDFs propios**: se suben desde la pestaña y se suman a la misma colección.
+
+| Libro | Autor | Licencia | Páginas |
+| --- | --- | --- | --- |
+| *Lessons In Electric Circuits, Vol. I — DC* | Tony R. Kuphaldt | CC BY | 557 |
+| *Semiconductor Devices: Theory and Application, 2E* | James M. Fiore | CC BY-NC-SA 4.0 | 485 |
+| *Lessons In Electric Circuits, Vol. III — Semiconductors* | Tony R. Kuphaldt | CC BY | 535 |
+
+Los datos de cada edición, la URL de descarga y el `sha256` están en
+`agent/docs/FUENTES.md`. Con embeddings `nomic-embed-text`, cada respuesta se arma sobre un
+índice Chroma en memoria y cita archivo y página; sin documentos indexados no contesta con
+conocimiento general, y cualquier pregunta fuera de circuitos y dispositivos recibe un rechazo
+fijo. La primera indexación tarda unos minutos (1.577 páginas en total); después queda en la
+sesión.
+
+Todo corre en la máquina; lo único que hay que tener andando es Ollama:
 
 ```bash
 ollama serve                      # servicio local

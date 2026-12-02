@@ -26,8 +26,8 @@ REFUSAL = (
     "Dispositivos basándome en los documentos PDF que me proporciones."
 )
 NO_DOCUMENTS = (
-    "Primero cargá al menos un PDF de circuitos y dispositivos en esta pestaña: el agente "
-    "sólo responde con evidencia de los documentos que subas."
+    "Primero indexá la biblioteca base de circuitos o subí tus propios PDFs: el agente sólo "
+    "responde con evidencia de los documentos cargados."
 )
 GREETING = (
     "Soy un asistente especializado en Circuitos y Dispositivos Electrónicos. Cargá uno o "
@@ -38,6 +38,7 @@ RELEVANCE_THRESHOLD = 0.10
 COLLECTION_NAME = "circuitos_dispositivos"
 EMBEDDING_BATCH_SIZE = 8
 PROMPT_PATH = Path(__file__).with_name("prompt.md")
+BASE_DIR = Path(__file__).resolve().parent / "docs"
 
 EN_DOMINIO = "del_dominio"
 FUERA_DE_DOMINIO = "fuera_de_dominio"
@@ -92,6 +93,16 @@ def get_embeddings() -> OllamaEmbeddings:
 def system_prompt() -> str:
     """Lee el arnés de la pestaña, que fija el dominio y el formato de las citas."""
     return PROMPT_PATH.read_text(encoding="utf-8").strip()
+
+
+def base_book_names() -> list[str]:
+    """Nombres de los libros base versionados, sin leer los archivos."""
+    return sorted(path.name for path in BASE_DIR.glob("*.pdf"))
+
+
+def base_documents() -> list[tuple[str, bytes]]:
+    """Libros base de circuitos y dispositivos que viajan con la pestaña."""
+    return [(name, (BASE_DIR / name).read_bytes()) for name in base_book_names()]
 
 
 def open_vectorstore() -> Chroma:
