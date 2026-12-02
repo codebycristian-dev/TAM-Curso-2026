@@ -51,22 +51,34 @@ def test_app_without_artifact_asks_to_train_the_model(model_directory):
     assert app.error, "la app tiene que avisar que falta el modelo"
 
 
-def test_app_with_artifact_shows_the_four_tabs_and_the_metrics(model_directory):
-    """La app queda con la entrada por foto y las tres vistas de las redes."""
+def test_app_with_artifact_shows_the_five_tabs_and_the_metrics(model_directory):
+    """La app queda con las cinco pestañas del curso y las métricas del artefacto."""
     save_artifact(build_model(), {"test_accuracy": 0.97, "test_loss": 0.1, "epochs": 5}, model_directory)
 
     app = AppTest.from_file(APP_FILE, default_timeout=TIMEOUT).run()
 
     assert not app.exception
     assert [tab.label for tab in app.tabs] == [
-        "📤 Subir imagen",
         "🔵 Red densa",
         "🟣 Red convolucional",
-        "⚖️ Comparación",
+        "▣ Agente",
+        "📈 Regresión",
+        "🌊 Series de tiempo",
     ]
     metric_labels = [metric.label for metric in app.metric]
     assert "Exactitud en prueba" in metric_labels
     assert app.dataframe, "la tabla de arquitectura del cuaderno"
+
+
+def test_pending_tabs_announce_they_are_not_implemented_yet(model_directory):
+    """Las pestañas sin implementar lo dicen en pantalla en vez de simular contenido."""
+    save_artifact(build_model(), {"test_accuracy": 0.97, "test_loss": 0.1}, model_directory)
+
+    app = AppTest.from_file(APP_FILE, default_timeout=TIMEOUT).run()
+
+    assert not app.exception
+    pending = [info.value for info in app.info if "todavía no está implementada" in info.value]
+    assert len(pending) == 3, "agente, regresión y series avisan que faltan"
 
 
 def test_app_asks_for_a_photo_before_predicting(model_directory):

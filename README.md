@@ -38,23 +38,23 @@ TAM-Curso-2026/
 | `requirements.txt` | Dependencias del cuaderno y de la app |
 | `requirements-dev.txt` | Dependencias para correr los tests |
 
-**La app.** La pestaña `Subir imagen` es la entrada de la red densa 64-16 del cuaderno
-`CodeTAM.ipynb`: una o varias fotos o recortes PNG/JPG del dígito hecho a mano, que la app
-pasa a escala de grises, recorta y centra en 28 × 28 píxeles.
+**La app.** La primera sección de la pestaña `Red densa` es la entrada de la red densa 64-16
+del cuaderno `CodeTAM.ipynb`: una o varias fotos o recortes PNG/JPG del dígito hecho a mano,
+que la app pasa a escala de grises, recorta y centra en 28 × 28 píxeles.
 
-**Las tres pestañas de comparación.** El cuaderno de clase compara una red densa con una
-convolucional; la app muestra esas dos redes por separado y juntas, cada una con su
-predicción arriba y su anatomía abajo:
+**Las cinco pestañas.** La app reúne la práctica y el material de clase en una sola página.
+La foto se sube una vez, arriba de las pestañas, y todas las vistas leen esa misma imagen:
 
 | Pestaña | Qué muestra |
 | --- | --- |
-| `Red densa` | La densa 64-64 (55.050 parámetros): la predicción sobre la entrada elegida y su tabla de capas |
-| `Red convolucional` | La de la celda 7 del cuaderno (50.186 parámetros): predicción, tabla de capas, los 32 filtros 3 × 3 de `Convolucion_1` y los 64 mapas de activación de `Convolucion_2` para ese dígito |
-| `Comparación` | Las dos predicciones sobre la misma entrada, si coinciden, cuál acierta la etiqueta real, y el contraste de parámetros y exactitud en prueba |
+| `Red densa` | La red densa 64-16 de `CodeTAM.ipynb` prediciendo cada imagen subida, y la densa 64-64 del cuaderno de clase (55.050 parámetros) con su predicción y su tabla de capas |
+| `Red convolucional` | La de la celda 7 del cuaderno (50.186 parámetros): predicción, tabla de capas, los 32 filtros 3 × 3 de `Convolucion_1`, los 64 mapas de activación de `Convolucion_2` y la comparación con la densa sobre la misma entrada |
+| `Agente` | Todavía no implementada: responderá sobre circuitos y dispositivos con recuperación local (LangChain + Chroma + Ollama) |
+| `Regresión` | Todavía no implementada: ajuste con ruido, comparación con la solución cerrada y efecto de la regularización |
+| `Series de tiempo` | Todavía no implementada: seno y coseno, partición temporal y error de pronóstico |
 
-Cada vista pide su propia foto del dígito. Las dos redes
-se entrenan con un script aparte y sus artefactos quedan en `modelo/comparacion/`, sin
-tocar el artefacto de la red densa 64-16:
+Las dos redes de clase se entrenan con un script aparte y sus artefactos quedan en
+`modelo/comparacion/`, sin tocar el artefacto de la red densa 64-16:
 
 ```bash
 python entrenar_comparacion.py                 # las dos redes, 5 épocas
@@ -63,15 +63,17 @@ python entrenar_comparacion.py --redes densa   # sólo una de las dos
 
 `muestras-reales/` guarda seis fotos de dígitos hechos a mano con lapicera sobre
 papel y tomadas con el celular: `1`, `2`, `3`, `5`, `8` y `9`, con el dígito
-fotografiado como nombre de archivo. Sirven para probar la pestaña `Subir
-imagen` con fotos reales. Los tests no las usan: generan sus propias fotos
-sintéticas.
+fotografiado como nombre de archivo. Sirven para probar la pestaña `Red densa` con fotos
+reales. Los tests no las usan: generan sus propias fotos sintéticas.
 
 `experimentos/` reúne los cuadernos de clase, en el orden en que se probaron:
 `scratchpad.ipynb` (red densa de 64-64), `scratchpad_2.ipynb` (la densa y una
-convolucional de dos capas) y `scratchpad_3.ipynb` (la convolucional con
+convolucional de dos capas), `scratchpad_3.ipynb` (la convolucional con
 `MaxPooling`, nombres en las capas y la visualización de los filtros y de las
-activaciones). Se ejecutan con el mismo entorno que `CodeTAM.ipynb`.
+activaciones) y `scratchpad_4.ipynb` (agrega los experimentos de regresión y de la
+señal coseno que van a alimentar las últimas pestañas). `Agentes_local_TAM_(1).ipynb`
+recorre el RAG clásico y el agente con herramientas sobre el RETIE: es la referencia
+conceptual de la pestaña `Agente`. Se ejecutan con el mismo entorno que `CodeTAM.ipynb`.
 
 El modelo se entrena una sola vez y queda en disco; la app sólo lo carga. Lo mismo vale
 para las dos redes de comparación:
