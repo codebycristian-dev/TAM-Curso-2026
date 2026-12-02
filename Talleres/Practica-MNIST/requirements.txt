@@ -1,14 +1,15 @@
-# Python 3.12 is recommended. TensorFlow 2.21 supports Python 3.10–3.13.
+# Python 3.13 (verificado con 3.13.15). TensorFlow 2.21 soporta 3.10-3.13.
+# Los pisos son las versiones con las que se corrio la suite de 86 tests.
 tensorflow==2.21.0
-numpy>=1.26
-matplotlib>=3.8
+numpy>=2.5
+matplotlib>=3.11
 ipython>=8.0
 ipykernel>=6.29
 ipywidgets>=8.1
-Pillow>=10.0
+Pillow>=13.0
 # App interactiva con Streamlit (reemplaza la interfaz de ipywidgets del cuaderno).
-streamlit>=1.67
-pandas>=2.2
+streamlit>=1.68
+pandas>=3.1
 
 # Agente local de la pestaña `Agente`: RAG sobre PDFs con Ollama, sin APIs externas.
 langchain==0.3.27

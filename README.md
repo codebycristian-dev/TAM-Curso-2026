@@ -118,26 +118,30 @@ para las dos redes de comparación:
 
 ```bash
 cd Talleres/Practica-MNIST
-source ../../.venv312/bin/activate      # o el entorno con TensorFlow 2.21
+source ../../.venv/bin/activate          # o el entorno con TensorFlow 2.21
 python entrenar_modelo.py               # ~12 s: genera modelo/mnist_digits.keras
 python entrenar_comparacion.py          # ~1,5 min: genera modelo/comparacion/
 streamlit run app.py                    # abre la app en el navegador
 ```
 
 Si `streamlit` responde «orden no encontrada», el entorno no está activado en esa shell: el
-mismo comando con el intérprete del entorno es `../../.venv312/bin/python -m streamlit run app.py`.
+mismo comando con el intérprete del entorno es `../../.venv/bin/python -m streamlit run app.py`.
 
 `entrenar_modelo.py` acepta `--epochs`, `--batch-size`, `--validation-split`,
 `--seed` y `--directory` (ver `python entrenar_modelo.py --help`). El artefacto
 queda en `modelo/`, ignorado por Git porque se regenera con el script.
 
-**Tests:**
+**Tests:** 86 pruebas, sin navegador y sin Ollama (la pestaña del agente se prueba
+con su guardrail y las demás con su matemática):
 
 ```bash
 cd Talleres/Practica-MNIST
 python -m pip install -r requirements-dev.txt
-python -m pytest tests
+python -m pytest tests -q
 ```
+
+La pestaña `Agente` necesita además **Ollama** corriendo, que no se instala con
+`pip`; las instrucciones están en su sección más arriba.
 
 **El cuaderno.** Abrir `CodeTAM.ipynb` y ejecutar las celdas en orden. El
 directorio de trabajo debe ser `Talleres/Practica-MNIST/`, porque el cuaderno
@@ -195,7 +199,7 @@ scripts se ejecutan desde esa carpeta: las figuras y `resultados.json` se escrib
 
 El cuaderno usa TensorFlow solo para cargar MNIST, NumPy para las cuentas y
 matplotlib para las seis figuras; no usa scikit-learn. Hay que ejecutarlo con el
-entorno que tenga TensorFlow (`.venv312/`, Python 3.12) y con
+entorno que tenga TensorFlow (`.venv/`, Python 3.13) y con
 `Parciales/Parcial-1/` como directorio de trabajo:
 
 ```bash
@@ -213,15 +217,16 @@ trabaja en CPU.
 
 TensorFlow 2.21 —el que fija `requirements.txt`— publica ruedas para Python
 3.10–3.13. Un Python 3.14 del sistema no sirve, y en Ubuntu 26.04 sólo está esa
-versión. La ruta sin `sudo` es `uv`, que descarga un CPython 3.12 propio y lo usa
+versión. La ruta sin `sudo` es `uv`, que descarga un CPython 3.13 propio y lo usa
 sólo para este proyecto:
 
 ```bash
 curl -LsSf https://astral.sh/uv/install.sh | sh
 cd ~/TAM-Curso-2026
-uv venv --python 3.12 .venv312
-uv pip install --python .venv312/bin/python -r Talleres/Practica-MNIST/requirements.txt
+uv venv --python 3.13 .venv
+uv pip install --python .venv/bin/python -r Talleres/Practica-MNIST/requirements.txt
 ```
 
-`.venv312/` es el entorno de la práctica de MNIST. El taller de repaso usa el
-`.venv` de la raíz, con `numpy`, `matplotlib` y `scikit-learn`.
+Ese `.venv/` es el entorno de toda la página: MNIST, agente, regresión y series.
+El taller de repaso necesita además `scikit-learn`, que no está en ese archivo
+porque la página no lo usa.
