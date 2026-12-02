@@ -33,6 +33,10 @@ matplotlib.use("Agg")  # backend sin ventana: las figuras se dibujan con st.pypl
 import matplotlib.pyplot as plt  # noqa: E402  (después de fijar el backend)
 
 from agent.tab import render_agent_tab  # noqa: E402
+from explicaciones import (  # noqa: E402
+    render_explicacion_convolucional,
+    render_explicacion_densa,
+)
 from regresion.tab import render_regresion_tab  # noqa: E402
 from tam_mnist.comparacion import (  # noqa: E402
     NOMBRE_CONVOLUCIONAL,
@@ -413,11 +417,15 @@ def main() -> None:
         ]
     )
     with dense_tab:
+        render_explicacion_densa(comparison_networks[NOMBRE_DENSA], data)
+        st.divider()
         st.subheader("Red densa 64-16 del cuaderno")
         render_upload_tab(model, uploaded_files)
         st.divider()
         render_network_view(NOMBRE_DENSA, comparison_networks[NOMBRE_DENSA], data)
     with conv_tab:
+        render_explicacion_convolucional(comparison_networks[NOMBRE_CONVOLUCIONAL], data)
+        st.divider()
         render_network_view(NOMBRE_CONVOLUCIONAL, comparison_networks[NOMBRE_CONVOLUCIONAL], data)
         st.divider()
         render_comparison_tab(comparison_networks, data)

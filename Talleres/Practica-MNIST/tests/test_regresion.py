@@ -99,8 +99,8 @@ def test_la_pestana_explica_principio_y_mecanismo(trained_artifact):
     markdown = " ".join(block.value for block in app.markdown)
 
     assert "error cuadrático medio" in markdown
-    assert "El piso del MSE" in markdown
-    assert "(XᵀX)⁻¹Xᵀy" in markdown
+    assert "piso del costo es la varianza" in markdown
+    assert "(X^T X)^{-1} X^T y" in markdown
     assert "descenso de gradiente" in markdown
     assert "Piso teórico σ²" in [metric.label for metric in app.metric]
 

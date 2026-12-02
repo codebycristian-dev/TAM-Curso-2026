@@ -140,3 +140,22 @@ def test_convolutional_view_shows_filters_and_activation_maps(model_directory):
     tables = [str(frame.value) for frame in app.dataframe]
     assert any("Convolucion_1" in table for table in tables)
     assert any("densa_1" in table for table in tables)
+
+
+def test_las_pestanas_explican_la_cuenta_con_la_foto_cargada(model_directory):
+    """Densa y convolucional muestran la cuenta hecha sobre la foto, no sólo el resultado."""
+    save_artifact(build_model(), {"test_accuracy": 0.9, "test_loss": 0.2}, model_directory)
+    _save_comparison_networks(model_directory)
+
+    app = AppTest.from_file(APP_FILE, default_timeout=TIMEOUT).run()
+    app = _upload_photo(app)
+
+    assert not app.exception
+    markdown = " ".join(block.value for block in app.markdown)
+    caption = " ".join(block.value for block in app.caption)
+
+    assert "Qué hace una red densa, en una cuenta" in markdown
+    assert "píxeles que más aportan" in caption
+    assert "Qué hace un filtro, en una cuenta" in markdown
+    assert "La cuenta en el píxel que más responde" in markdown
+    assert "Max pooling" in markdown

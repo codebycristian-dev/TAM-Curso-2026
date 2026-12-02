@@ -10,28 +10,10 @@ import numpy as np
 import pandas as pd
 import streamlit as st
 
+from explicaciones import render_explicacion_regresion
+
 from . import backend
 
-QUE_HACE = (
-    "**¿Qué hace esta pestaña?** Ajusta un modelo que predice un número continuo (una "
-    "recta) a partir de datos con ruido, y compara tres formas de obtenerlo: la fórmula "
-    "cerrada, la regularización ridge y el descenso de gradiente (una red de una neurona). "
-    "Es el mismo problema del cuaderno de clase, pero con ruido: ahí no hay nada que "
-    "aprender, porque la recta exacta sale de despejar."
-)
-PRINCIPIO = (
-    "**Principio.** Busca los parámetros que minimizan el error cuadrático medio, "
-    "`MSE = (1/n) Σ (yᵢ − ŷᵢ)²`. Minimizarlo equivale a suponer que el ruido es gaussiano y "
-    "quedarse con la hipótesis más probable. El piso del MSE es la **varianza del ruido**: "
-    "ningún modelo puede bajar de ahí. Por eso la pestaña muestra `σ²` al lado del error: si "
-    "el error de prueba queda por debajo, hay fuga de datos."
-)
-COMO_FUNCIONA = (
-    "**Cómo funciona.** Con pocas variables, `w = (XᵀX)⁻¹Xᵀy` da la solución exacta. Ridge "
-    "suma `λI` a esa matriz para encoger la pendiente y no perseguir el ruido; cuanto más "
-    "grande el `λ`, más se acerca a una recta plana. La red llega al mismo lugar sin álgebra: "
-    "arranca con pesos al azar y en cada paso los corrige en la dirección que baja el error."
-)
 MODELOS = ("Solución cerrada", "Ridge", "Red densa")
 
 
@@ -169,9 +151,7 @@ def _tabla(opciones: dict, x_entrenamiento, y_entrenamiento) -> None:
 def render_regresion_tab() -> None:
     """Dibuja la pestaña completa."""
     st.subheader("Regresión lineal: qué se minimiza y cómo se resuelve")
-    st.markdown(QUE_HACE)
-    st.markdown(PRINCIPIO)
-    st.markdown(COMO_FUNCIONA)
+    render_explicacion_regresion()
     st.divider()
 
     opciones = _controles()
