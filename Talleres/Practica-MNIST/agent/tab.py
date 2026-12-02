@@ -115,8 +115,9 @@ def _controls(backend) -> str:
             + ", ".join(books)
             + ". Las fuentes y licencias están en `agent/docs/FUENTES.md`."
         )
+        book_label = "libro" if len(books) == 1 else "libros"
         if st.button(
-            f"Indexar biblioteca base ({len(books)} libros)",
+            f"Indexar biblioteca base ({len(books)} {book_label})",
             key="agente_base",
             type="primary",
         ):
