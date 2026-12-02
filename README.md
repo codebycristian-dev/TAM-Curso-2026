@@ -32,6 +32,7 @@ TAM-Curso-2026/
 | `entrenar_modelo.py` | Entrena la red del cuaderno y guarda el artefacto `modelo/mnist_digits.keras` que consume la app |
 | `entrenar_comparacion.py` | Entrena la densa 64-64 y la convolucional del cuaderno de clase y guarda sus artefactos en `modelo/comparacion/` |
 | `tam_mnist/` | Núcleo reutilizable: preprocesamiento de imágenes (`preproceso.py`), modelo del cuaderno (`modelo.py`) y las dos redes comparadas (`comparacion.py`) |
+| `series/` | Pestaña de series: `backend.py` (señal, tramos temporales, armónicos y polinomio) y `tab.py` (explicación e interfaz) |
 | `regresion/` | Pestaña de regresión: `backend.py` (datos, estimadores y métricas) y `tab.py` (explicación e interfaz) |
 | `agent/` | Pestaña del agente: `backend.py` (recuperación con Chroma y Ollama, guardrail de dominio), `tab.py` (interfaz) y `prompt.md` (arnés del dominio) |
 | `agent/docs/` | Biblioteca base del agente: el libro de circuitos de Kuphaldt, con fuente, licencia y `sha256` en `FUENTES.md` |
@@ -54,7 +55,7 @@ La foto se sube una vez, arriba de las pestañas, y todas las vistas leen esa mi
 | `Red convolucional` | La de la celda 7 del cuaderno (50.186 parámetros): predicción, tabla de capas, los 32 filtros 3 × 3 de `Convolucion_1`, los 64 mapas de activación de `Convolucion_2` y la comparación con la densa sobre la misma entrada |
 | `Agente` | Chat sobre los PDFs de circuitos y dispositivos que cargues: índice Chroma en memoria con embeddings de Ollama, respuestas con archivo y página, y rechazo fijo para cualquier otro tema |
 | `Regresión` | Ajuste de una recta sobre datos con ruido: fórmula cerrada, ridge con `λ` y red densa, con métricas contra el piso `σ²` y extrapolación. Arriba explica qué minimiza y cómo se resuelve |
-| `Series de tiempo` | Todavía no implementada: seno y coseno, partición temporal y error de pronóstico |
+| `Series de tiempo` | Seno y coseno con corte **temporal**: entrenamiento, prueba y futuro. Compara armónicos (`sin`, `cos`), polinomio en `t` y baseline, con el error dentro y fuera del rango |
 
 Las dos redes de clase se entrenan con un script aparte y sus artefactos quedan en
 `modelo/comparacion/`, sin tocar el artefacto de la red densa 64-16:

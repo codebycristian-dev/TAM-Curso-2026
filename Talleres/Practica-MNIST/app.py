@@ -4,8 +4,7 @@ La página reúne cinco pestañas: la red densa del cuaderno `CodeTAM.ipynb` (64
 densa de clase (64-64), la convolucional del cuaderno `experimentos/scratchpad_4.ipynb` con
 sus filtros y mapas de activación y la comparación entre las dos, el agente local que responde
 sobre los PDFs de circuitos y dispositivos, la regresión lineal del cuaderno de clase y las
-series de tiempo. Las series todavía no están implementadas: avisan en pantalla en vez de
-simular lo que no hacen.
+series de tiempo con su partición temporal.
 
 Ejecutar desde la carpeta `Practica-MNIST/` con el entorno que tiene TensorFlow:
 
@@ -38,6 +37,7 @@ from explicaciones import (  # noqa: E402
     render_explicacion_densa,
 )
 from regresion.tab import render_regresion_tab  # noqa: E402
+from series.tab import render_series_tab  # noqa: E402
 from tam_mnist.comparacion import (  # noqa: E402
     NOMBRE_CONVOLUCIONAL,
     NOMBRE_DENSA,
@@ -64,10 +64,6 @@ MENSAJE_SIN_REDES = (
 MENSAJE_SIN_FOTO = "Subí una foto del dígito para ver la predicción y sus activaciones."
 IMAGE_TYPES = ["png", "jpg", "jpeg", "bmp", "webp", "gif"]
 
-SERIES_PENDIENTE = (
-    "Esta pestaña todavía no está implementada. Va a mostrar series de tiempo de seno y "
-    "coseno: partición temporal, pronóstico y error fuera del rango de entrenamiento."
-)
 
 
 st.set_page_config(page_title=PAGE_TITLE, page_icon="🔢", layout="wide")
@@ -124,11 +120,6 @@ def render_prediction(preview, prediction: Prediction, caption: str) -> None:
             "El ranking completo usa la misma salida softmax de diez clases del cuaderno."
         )
         render_probabilities(prediction)
-
-
-def render_pending_tab(mensaje: str) -> None:
-    """Aviso de una pestaña cuyo contenido todavía no está implementado."""
-    st.info(mensaje)
 
 
 def render_upload_tab(model, uploaded_files: list) -> None:
@@ -434,7 +425,7 @@ def main() -> None:
     with regression_tab:
         render_regresion_tab()
     with series_tab:
-        render_pending_tab(SERIES_PENDIENTE)
+        render_series_tab()
 
 
 if __name__ == "__main__":

@@ -66,17 +66,6 @@ def test_app_with_artifact_shows_the_five_tabs_and_the_metrics(model_directory):
     assert app.dataframe, "la tabla de arquitectura del cuaderno"
 
 
-def test_pending_tabs_announce_they_are_not_implemented_yet(model_directory):
-    """Las pestañas sin implementar lo dicen en pantalla en vez de simular contenido."""
-    save_artifact(build_model(), {"test_accuracy": 0.97, "test_loss": 0.1}, model_directory)
-
-    app = AppTest.from_file(APP_FILE, default_timeout=TIMEOUT).run()
-
-    assert not app.exception
-    pending = [info.value for info in app.info if "todavía no está implementada" in info.value]
-    assert len(pending) == 1, "solo series avisa que falta"
-
-
 def test_app_asks_for_a_photo_before_predicting(model_directory):
     """Sin foto la app no inventa una predicción: la pide en cada vista."""
     save_artifact(build_model(), {"test_accuracy": 0.9, "test_loss": 0.2}, model_directory)
