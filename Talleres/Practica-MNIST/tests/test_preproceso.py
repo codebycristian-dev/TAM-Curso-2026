@@ -5,6 +5,7 @@ Cubren las reglas que el cuaderno define en `preprocess_uploaded_digit`
 """
 
 from io import BytesIO
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -272,3 +273,78 @@ def test_blank_paper_is_rejected_as_before():
         preprocess_bytes(buffer.getvalue())
 
     assert str(error.value) == MENSAJE_SIN_DIGITO
+
+
+# --- Trazo fino de lápiz y ojo del dígito ---
+#
+# Una foto real de un 6 escrito con lápiz claro sobre papel en sombra rompía el
+# preproceso por dos motivos: la polaridad se elegía por masa total (la iluminación
+# despareja pesa más que el trazo) y el relleno de huecos tapaba el ojo del 6, que
+# quedaba como una mancha sólida. Los dos casos tienen su test.
+
+
+def paper_with_pencil_six() -> Image.Image:
+    """Hoja con una mancha de luz grande y un 6 de lápiz fino: masa en contra del trazo."""
+    size = 420
+    sheet = np.full((size, size), 196.0, dtype=np.float64)
+    # Brillo amplio (ventana, reflejo): mucha masa "clara" que no es tinta.
+    rows, columns = np.mgrid[0:size, 0:size]
+    sheet += 18.0 * np.exp(-(((rows - 90) / 120.0) ** 2 + ((columns - 300) / 140.0) ** 2))
+
+    # Un 6 de trazo fino: aro abierto abajo y asta que sube.
+    ring_rows, ring_columns = np.mgrid[0:size, 0:size]
+    distance = np.hypot(ring_rows - 250, ring_columns - 210)
+    ring = (np.abs(distance - 34.0) <= 2.0) & (ring_rows >= 250)
+    stem = (np.abs(ring_columns - (150 + 0.28 * (ring_rows - 250))) <= 2.0) & (
+        (ring_rows >= 150) & (ring_rows <= 252)
+    )
+    sheet[ring | stem] -= 62.0
+
+    return Image.fromarray(np.clip(sheet, 0, 255).astype(np.uint8), mode="L")
+
+
+def test_polarity_follows_the_stroke_not_the_illumination_mass():
+    """El trazo gana aunque la iluminación despareja sume más masa que él."""
+    image = paper_with_pencil_six()
+    gray = np.asarray(image, dtype=np.float32)
+    background = np.asarray(image.filter(ImageFilter.GaussianBlur(30)), dtype=np.float32)
+    darker = np.clip(background - gray, 0, None)
+    lighter = np.clip(gray - background, 0, None)
+
+    # La trampa: comparando masa, la polaridad correcta (oscura) pierde.
+    assert darker.sum() < lighter.sum()
+
+    _, preview = preprocess_image(image)
+    assert_digit_survived(preview)
+
+
+def test_thin_stroke_loop_keeps_its_eye_open():
+    """El ojo de un 6 de trazo fino no se rellena: rellenarlo lo convierte en mancha."""
+    _, preview = preprocess_image(paper_with_pencil_six())
+
+    rows, columns = np.where(preview > 0.2)
+    stroke = preview[rows.min() : rows.max() + 1, columns.min() : columns.max() + 1]
+    bottom_half = stroke[stroke.shape[0] // 2 :, :]
+
+    assert float((bottom_half < 0.15).mean()) > 0.2, (
+        "el interior del aro quedó con tinta: el relleno de huecos tapó el ojo del dígito"
+    )
+
+
+def test_stroke_width_matches_the_drawn_band():
+    """La estimación 2·área/perímetro mide el ancho de una banda recta."""
+    from tam_mnist.preproceso import stroke_width
+
+    band = np.zeros((60, 60), dtype=bool)
+    band[20:55, 30:35] = True  # 35 de largo, 5 de ancho
+
+    assert stroke_width(band) == pytest.approx(5.0, abs=0.6)
+
+
+def test_real_pencil_photo_is_preprocessed():
+    """La foto real que rompía el preproceso (un 6 de lápiz) tiene que entrar."""
+    photo = Path(__file__).resolve().parent.parent / "muestras-reales" / "6.jpeg"
+
+    _, preview = preprocess_bytes(photo.read_bytes())
+
+    assert_digit_survived(preview)

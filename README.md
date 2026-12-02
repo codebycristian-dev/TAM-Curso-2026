@@ -35,7 +35,7 @@ TAM-Curso-2026/
 | `agent/` | Pestaña del agente: `backend.py` (recuperación con Chroma y Ollama, guardrail de dominio), `tab.py` (interfaz) y `prompt.md` (arnés del dominio) |
 | `agent/docs/` | Biblioteca base del agente: el libro de circuitos de Kuphaldt, con fuente, licencia y `sha256` en `FUENTES.md` |
 | `tests/` | 47 tests de preprocesamiento, modelo, comparación, app y agente, sin navegador ni red |
-| `muestras-reales/` | Seis fotos de dígitos hechos a mano con lapicera, para probar la app con fotos reales |
+| `muestras-reales/` | Siete fotos de dígitos hechos a mano, con lapicera y con lápiz, para probar la app con fotos reales |
 | `experimentos/` | Cuadernos de clase: red densa, convolucional simple y convolucional con pooling |
 | `requirements.txt` | Dependencias del cuaderno y de la app |
 | `requirements-dev.txt` | Dependencias para correr los tests |
@@ -95,10 +95,12 @@ ollama pull qwen2.5:1.5b          # modelo liviano por defecto (la pestaña ofre
 Si Ollama no está corriendo, la pestaña lo dice y el resto de la página sigue funcionando.
 Los documentos quedan en memoria: al cerrar la sesión hay que volver a indexarlos.
 
-`muestras-reales/` guarda seis fotos de dígitos hechos a mano con lapicera sobre
-papel y tomadas con el celular: `1`, `2`, `3`, `5`, `8` y `9`, con el dígito
-fotografiado como nombre de archivo. Sirven para probar la pestaña `Red densa` con fotos
-reales. Los tests no las usan: generan sus propias fotos sintéticas.
+`muestras-reales/` guarda siete fotos de dígitos hechos a mano y tomadas con el celular:
+`1`, `2`, `3`, `5`, `6`, `8` y `9`, con el dígito fotografiado como nombre de archivo. La del
+`6` está escrita con lápiz claro sobre papel en sombra y es la que rompía el preproceso: sirve
+como caso de regresión y como muestra de lo que el pipeline tolera. Las fotos se usan para
+probar la pestaña `Red densa`; los tests generan sus propias fotos sintéticas, salvo el caso
+del `6`, que se prueba con la foto real.
 
 `experimentos/` reúne los cuadernos de clase, en el orden en que se probaron:
 `scratchpad.ipynb` (red densa de 64-64), `scratchpad_2.ipynb` (la densa y una
