@@ -2,9 +2,9 @@
 
 La página reúne cinco pestañas: la red densa del cuaderno `CodeTAM.ipynb` (64-16) junto a la
 densa de clase (64-64), la convolucional del cuaderno `experimentos/scratchpad_4.ipynb` con
-sus filtros y mapas de activación y la comparación entre las dos, el agente local sobre PDFs
-de circuitos y dispositivos, la regresión y las series de tiempo. Las tres últimas todavía no
-están implementadas: avisan en pantalla en vez de simular lo que no hacen.
+sus filtros y mapas de activación y la comparación entre las dos, el agente local que responde
+sobre los PDFs de circuitos y dispositivos, la regresión y las series de tiempo. La regresión y
+las series todavía no están implementadas: avisan en pantalla en vez de simular lo que no hacen.
 
 Ejecutar desde la carpeta `Practica-MNIST/` con el entorno que tiene TensorFlow:
 
@@ -23,12 +23,16 @@ import math
 from dataclasses import dataclass
 from pathlib import Path
 
-import matplotlib.pyplot as plt
+import matplotlib
 import numpy as np
 import pandas as pd
 import streamlit as st
 
-from tam_mnist.comparacion import (
+matplotlib.use("Agg")  # backend sin ventana: las figuras se dibujan con st.pyplot, no con Tk
+import matplotlib.pyplot as plt  # noqa: E402  (después de fijar el backend)
+
+from agent.tab import render_agent_tab  # noqa: E402
+from tam_mnist.comparacion import (  # noqa: E402
     NOMBRE_CONVOLUCIONAL,
     NOMBRE_DENSA,
     REDES,
@@ -54,11 +58,6 @@ MENSAJE_SIN_REDES = (
 MENSAJE_SIN_FOTO = "Subí una foto del dígito para ver la predicción y sus activaciones."
 IMAGE_TYPES = ["png", "jpg", "jpeg", "bmp", "webp", "gif"]
 
-AGENTE_PENDIENTE = (
-    "Esta pestaña todavía no está implementada. Va a responder preguntas sobre circuitos y "
-    "dispositivos con recuperación local (LangChain + Chroma + Ollama) sobre los PDFs que "
-    "cargues, y a rechazar cualquier tema que no sea de circuitos."
-)
 REGRESION_PENDIENTE = (
     "Esta pestaña todavía no está implementada. Va a mostrar la regresión del cuaderno de "
     "clase: ajuste sobre datos con ruido, comparación con la solución cerrada y el efecto de "
@@ -426,7 +425,7 @@ def main() -> None:
         st.divider()
         render_comparison_tab(comparison_networks, data)
     with agent_tab:
-        render_pending_tab(AGENTE_PENDIENTE)
+        render_agent_tab()
     with regression_tab:
         render_pending_tab(REGRESION_PENDIENTE)
     with series_tab:

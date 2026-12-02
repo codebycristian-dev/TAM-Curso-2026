@@ -1,7 +1,7 @@
 """Tests de la app de Streamlit, ejecutados sin navegador con `AppTest`.
 
 Comprueban el comportamiento visible: qué pasa cuando falta el artefacto, qué muestran las
-cuatro pestañas cuando el modelo ya está cargado y qué predice cada red sobre una foto.
+cinco pestañas cuando el modelo ya está cargado y qué predice cada red sobre una foto.
 """
 
 from pathlib import Path
@@ -23,13 +23,6 @@ PHOTO = Path(__file__).resolve().parent.parent / "muestras-reales" / "2.jpeg"
 TIMEOUT = 180
 
 
-@pytest.fixture
-def model_directory(tmp_path, monkeypatch):
-    """Aísla el artefacto de cada test en un directorio temporal."""
-    monkeypatch.setenv("TAM_MNIST_MODEL_DIR", str(tmp_path))
-    return tmp_path
-
-
 def _save_comparison_networks(directory):
     """Guarda las dos redes sin entrenar: alcanza para que las vistas se dibujen."""
     save_network(NOMBRE_DENSA, build_dense_network(), {"test_accuracy": 0.5}, directory)
@@ -37,8 +30,11 @@ def _save_comparison_networks(directory):
 
 
 def _upload_photo(app):
-    """Carga la foto en la única entrada de la página."""
-    app.file_uploader[0].set_value(("2.jpeg", PHOTO.read_bytes(), "image/jpeg"))
+    """Carga la foto en la entrada de imágenes, no en la de PDFs del agente."""
+    image_uploader = next(
+        element for element in app.file_uploader if element.label == "Imágenes del dígito"
+    )
+    image_uploader.set_value(("2.jpeg", PHOTO.read_bytes(), "image/jpeg"))
     return app.run()
 
 
@@ -78,7 +74,7 @@ def test_pending_tabs_announce_they_are_not_implemented_yet(model_directory):
 
     assert not app.exception
     pending = [info.value for info in app.info if "todavía no está implementada" in info.value]
-    assert len(pending) == 3, "agente, regresión y series avisan que faltan"
+    assert len(pending) == 2, "regresión y series avisan que faltan"
 
 
 def test_app_asks_for_a_photo_before_predicting(model_directory):
@@ -110,7 +106,8 @@ def test_one_upload_feeds_the_predictions_and_every_view(model_directory):
     _save_comparison_networks(model_directory)
 
     app = AppTest.from_file(APP_FILE, default_timeout=TIMEOUT).run()
-    assert len(app.file_uploader) == 1, "la página se carga una sola vez"
+    image_uploaders = [element for element in app.file_uploader if element.label == "Imágenes del dígito"]
+    assert len(image_uploaders) == 1, "la página se carga una sola vez"
 
     app = _upload_photo(app)
 
