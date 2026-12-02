@@ -1,7 +1,8 @@
-"""Tests de la pestaña de series: señal, tramos temporales y extrapolación.
+"""Tests de la pestaña de series: ventanas, corte cronológico y modelos.
 
-La comparación que muestra la pestaña es determinista, así que acá se fijan los hechos:
-los tramos no se mezclan, los armónicos recuperan la señal y el polinomio se dispara afuera.
+La pestaña sigue la receta del cuaderno `scratchpad_General(2).ipynb`: serie sintética,
+corte por tiempo, normalización con el entrenamiento, ventanas deslizantes y cuatro
+arquitecturas comparadas. Cada pieza tiene su test.
 """
 
 from pathlib import Path
@@ -13,77 +14,99 @@ from streamlit.testing.v1 import AppTest
 from series import backend
 
 APP_FILE = str(Path(__file__).resolve().parent.parent / "app.py")
-TIMEOUT = 180
+TIMEOUT = 300
 
 
-def test_la_senal_es_periodica_y_reproducible():
-    """Misma semilla, misma señal; y un período después el valor se repite."""
-    t, y = backend.señal("coseno", frecuencia=2.0, fs=1000.0, duracion=1.0)
-    t_otra, y_otra = backend.señal("coseno", frecuencia=2.0, fs=1000.0, duracion=1.0)
+def test_la_serie_tiene_tendencia_ciclos_y_ruido_reproducible():
+    serie = backend.serie_sintetica(2000)
+    otra = backend.serie_sintetica(2000)
+    sin_ruido = backend.serie_sintetica(2000, ruido=0.0)
 
-    assert np.allclose(t, t_otra)
-    assert np.allclose(y, y_otra)
-    periodo = 1.0 / 2.0
-    assert y[0] == pytest.approx(np.cos(2.0 * np.pi * 2.0 * 0.0), abs=1e-9)
-    indice = int(round(periodo * 1000.0))
-    assert y[indice] == pytest.approx(y[0], abs=1e-3)
-
-
-def test_el_ruido_no_cambia_la_forma_pero_si_depende_de_la_semilla():
-    _, limpia = backend.señal("seno", ruido=0.0, duracion=1.0)
-    _, ruidosa = backend.señal("seno", ruido=0.1, duracion=1.0, semilla=7)
-    _, otra = backend.señal("seno", ruido=0.1, duracion=1.0, semilla=8)
-
-    assert np.abs(limpia - ruidosa).mean() < 0.15
-    assert not np.allclose(ruidosa, otra)
+    assert np.allclose(serie, otra), "misma semilla, misma serie"
+    # Con 14400 muestras (dos veces el mínimo común múltiplo de 2400 y 450) los ciclos se
+    # cancelan en la comparación de medias, y lo que queda es la tendencia pura.
+    limpia = backend.serie_sintetica(14400, ruido=0.0)
+    pendiente = (float(limpia[-7200:].mean()) - float(limpia[:7200].mean())) / 7200.0
+    assert pendiente == pytest.approx(backend.TENDENCIA, rel=0.02), "la tendencia sube"
+    assert serie.std() > sin_ruido.std(), "el ruido agrega dispersión"
 
 
-def test_los_tramos_son_contiguos_y_estan_en_orden():
-    """Primero entrenamiento, después prueba, después futuro: nunca mezclados."""
-    tramos = backend.particion_temporal(1000)
+def test_el_corte_es_cronologico_y_sin_solape():
+    """70/15/15 por tiempo: los tres tramos son contiguos y no se mezclan."""
+    particion = backend.dividir(backend.serie_sintetica(1000))
 
-    assert tramos.entrenamiento[0] == 0
-    assert tramos.entrenamiento[-1] < tramos.prueba[0]
-    assert tramos.prueba[-1] < tramos.futuro[0]
-    assert tramos.futuro[-1] == 999
-    assert len(tramos.entrenamiento) + len(tramos.prueba) + len(tramos.futuro) == 1000
-
-
-def test_los_armonicos_recuperan_la_senal_y_extrapolan():
-    """Con la base correcta, el error es el del ruido también fuera del rango entrenado."""
-    t, y = backend.señal("coseno", frecuencia=2.0, fs=1000.0, duracion=4.0, ruido=0.05)
-    tramos = backend.particion_temporal(len(t))
-
-    coeficientes = backend.ajustar_armonicos(
-        t[tramos.entrenamiento], y[tramos.entrenamiento], 2.0
-    )
-
-    assert coeficientes.amplitud == pytest.approx(1.0, abs=0.05)
-    fuera = backend.metricas(y[tramos.futuro], backend.predecir_armonicos(coeficientes, t[tramos.futuro], 2.0))
-    assert fuera["mae"] < 0.08, "los armónicos tienen que quedar cerca del ruido"
+    assert len(particion.entrenamiento) == 700
+    assert len(particion.validacion) == 150
+    assert len(particion.prueba) == 150
+    assert len(particion.entrenamiento) + len(particion.validacion) + len(particion.prueba) == 1000
 
 
-def test_el_polinomio_se_dispara_fuera_del_rango():
-    """Sin noción de período, la extrapolación polinómica crece sin control."""
-    t, y = backend.señal("coseno", frecuencia=2.0, fs=1000.0, duracion=4.0, ruido=0.05)
-    tramos = backend.particion_temporal(len(t))
+def test_la_normalizacion_usa_solo_el_entrenamiento():
+    """La media y el desvío salen del tramo de entrenamiento, no de toda la serie."""
+    serie = backend.serie_sintetica(1000)
 
-    coeficientes = backend.ajustar_polinomio(t[tramos.entrenamiento], y[tramos.entrenamiento], 5)
-    error_futuro = backend.metricas(y[tramos.futuro], backend.predecir_polinomio(coeficientes, t[tramos.futuro]))
+    particion = backend.dividir(serie)
 
-    assert error_futuro["mae"] > 1.0, "el polinomio no puede extrapolar una señal periódica"
-
-
-def test_el_baseline_repite_el_ultimo_valor():
-    y = np.array([0.0, 0.5, -0.3])
-
-    prediccion = backend.predecir_baseline(y, 4)
-
-    assert np.allclose(prediccion, -0.3)
-    assert len(prediccion) == 4
+    assert particion.media == pytest.approx(float(serie[:700].mean()))
+    assert particion.desvio == pytest.approx(float(serie[:700].std()))
+    assert abs(float(particion.entrenamiento.mean())) < 1e-9
+    assert abs(float(particion.entrenamiento.std()) - 1.0) < 1e-9
 
 
-def test_las_metricas_coinciden_con_el_calculo_a_mano():
+def test_las_ventanas_no_filtran_el_futuro():
+    """El objetivo empieza donde termina la entrada: no hay un solo paso compartido."""
+    senal = np.arange(50, dtype=np.float32)
+
+    X, Y = backend.crear_ventanas(senal, ventana=10, horizonte=5, paso=5)
+
+    assert X.shape == (8, 10)
+    assert Y.shape == (8, 5)
+    assert np.allclose(X[0], senal[0:10])
+    assert np.allclose(Y[0], senal[10:15]), "el objetivo arranca justo después de la ventana"
+    assert np.allclose(X[1], senal[5:15]), "el paso solapa las ventanas"
+
+
+def test_ventanas_invalidas_son_un_error():
+    with pytest.raises(ValueError):
+        backend.crear_ventanas(np.arange(20), ventana=0, horizonte=5)
+    with pytest.raises(ValueError):
+        backend.crear_ventanas(np.arange(10), ventana=8, horizonte=5)
+
+
+def test_las_cuatro_arquitecturas_tienen_la_misma_forma_de_salida():
+    """DNN, RNN, LSTM y GRU reciben la ventana y devuelven el horizonte completo."""
+    for nombre in backend.NOMBRES:
+        modelo = backend.construir_modelo(nombre, ventana=30, horizonte=7, unidades=8)
+
+        assert modelo.output_shape == (None, 7), nombre
+        entrada = np.zeros((3, 30)) if nombre == "DNN" else np.zeros((3, 30, 1))
+        assert modelo.predict(entrada, verbose=0).shape == (3, 7)
+
+
+def test_modelo_desconocido_es_un_error():
+    with pytest.raises(ValueError):
+        backend.construir_modelo("Transformer", ventana=10, horizonte=3)
+
+
+def test_entrenar_y_evaluar_devuelve_metricas_finitas():
+    """Un entrenamiento corto alcanza para comprobar el circuito completo."""
+    particion = backend.dividir(backend.serie_sintetica(1200))
+    X_train, Y_train = backend.crear_ventanas(particion.entrenamiento, 40, 8, 40)
+    X_val, Y_val = backend.crear_ventanas(particion.validacion, 40, 8, 40)
+    X_test, Y_test = backend.crear_ventanas(particion.prueba, 40, 8, 40)
+
+    modelo = backend.construir_modelo("DNN", 40, 8, unidades=8)
+    backend.entrenar(modelo, X_train, Y_train, X_val, Y_val, epocas=2)
+
+    prediccion = backend.predecir(modelo, X_test)
+    resultado = backend.metricas(Y_test, prediccion)
+
+    assert prediccion.shape == Y_test.shape
+    assert np.isfinite(list(resultado.values())).all()
+    assert resultado["mae"] >= 0.0
+
+
+def test_metricas_coinciden_con_el_calculo_a_mano():
     resultado = backend.metricas(np.array([1.0, 2.0]), np.array([1.0, 4.0]))
 
     assert resultado["mae"] == pytest.approx(1.0)
@@ -91,27 +114,17 @@ def test_las_metricas_coinciden_con_el_calculo_a_mano():
     assert resultado["max"] == pytest.approx(2.0)
 
 
-def test_periodos_observados_cuenta_los_ciclos_del_tramo():
-    assert backend.periodos_observados(2.0, 4.0, 0.7) == pytest.approx(5.6)
-
-
-def test_tipo_de_senal_desconocido_es_un_error():
-    with pytest.raises(ValueError):
-        backend.señal("triangular")
-
-
-def test_la_pestana_explica_el_corte_temporal_y_compara_modelos(trained_artifact):
-    """La pestaña enseña por qué el corte es por tiempo y muestra los tres modelos."""
+def test_la_pestana_explica_la_receta_del_cuaderno(trained_artifact):
+    """La pestaña cuenta el corte cronológico, la normalización y la ventana."""
     app = AppTest.from_file(APP_FILE, default_timeout=TIMEOUT).run()
 
     assert not app.exception
     markdown = " ".join(block.value for block in app.markdown)
-    caption = " ".join(block.value for block in app.caption)
 
-    assert "Una señal, dos tramos y una pregunta" in markdown
-    assert "los datos se cortan por tiempo" in markdown
-    assert "la elección del espacio de características" in markdown
-    assert "lo que viene después" in caption
+    assert "Pronosticar es mirar el pasado" in markdown
+    assert "Corte cronológico" in markdown
+    assert "Normalización con las estadísticas del entrenamiento" in markdown
+    assert "las cuatro arquitecturas" in markdown.lower()
     etiquetas = [metric.label for metric in app.metric]
-    assert "MAE futuro armónicos" in etiquetas
-    assert "Períodos en entrenamiento" in etiquetas
+    assert "Ventanas de prueba" in etiquetas
+    assert "Mejor modelo" in etiquetas
