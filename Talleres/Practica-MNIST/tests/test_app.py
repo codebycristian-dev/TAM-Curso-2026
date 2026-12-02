@@ -74,7 +74,7 @@ def test_pending_tabs_announce_they_are_not_implemented_yet(model_directory):
 
     assert not app.exception
     pending = [info.value for info in app.info if "todavía no está implementada" in info.value]
-    assert len(pending) == 2, "regresión y series avisan que faltan"
+    assert len(pending) == 1, "solo series avisa que falta"
 
 
 def test_app_asks_for_a_photo_before_predicting(model_directory):

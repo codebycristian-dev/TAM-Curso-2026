@@ -3,8 +3,9 @@
 La página reúne cinco pestañas: la red densa del cuaderno `CodeTAM.ipynb` (64-16) junto a la
 densa de clase (64-64), la convolucional del cuaderno `experimentos/scratchpad_4.ipynb` con
 sus filtros y mapas de activación y la comparación entre las dos, el agente local que responde
-sobre los PDFs de circuitos y dispositivos, la regresión y las series de tiempo. La regresión y
-las series todavía no están implementadas: avisan en pantalla en vez de simular lo que no hacen.
+sobre los PDFs de circuitos y dispositivos, la regresión lineal del cuaderno de clase y las
+series de tiempo. Las series todavía no están implementadas: avisan en pantalla en vez de
+simular lo que no hacen.
 
 Ejecutar desde la carpeta `Practica-MNIST/` con el entorno que tiene TensorFlow:
 
@@ -32,6 +33,7 @@ matplotlib.use("Agg")  # backend sin ventana: las figuras se dibujan con st.pypl
 import matplotlib.pyplot as plt  # noqa: E402  (después de fijar el backend)
 
 from agent.tab import render_agent_tab  # noqa: E402
+from regresion.tab import render_regresion_tab  # noqa: E402
 from tam_mnist.comparacion import (  # noqa: E402
     NOMBRE_CONVOLUCIONAL,
     NOMBRE_DENSA,
@@ -58,11 +60,6 @@ MENSAJE_SIN_REDES = (
 MENSAJE_SIN_FOTO = "Subí una foto del dígito para ver la predicción y sus activaciones."
 IMAGE_TYPES = ["png", "jpg", "jpeg", "bmp", "webp", "gif"]
 
-REGRESION_PENDIENTE = (
-    "Esta pestaña todavía no está implementada. Va a mostrar la regresión del cuaderno de "
-    "clase: ajuste sobre datos con ruido, comparación con la solución cerrada y el efecto de "
-    "la regularización."
-)
 SERIES_PENDIENTE = (
     "Esta pestaña todavía no está implementada. Va a mostrar series de tiempo de seno y "
     "coseno: partición temporal, pronóstico y error fuera del rango de entrenamiento."
@@ -427,7 +424,7 @@ def main() -> None:
     with agent_tab:
         render_agent_tab()
     with regression_tab:
-        render_pending_tab(REGRESION_PENDIENTE)
+        render_regresion_tab()
     with series_tab:
         render_pending_tab(SERIES_PENDIENTE)
 

@@ -32,6 +32,7 @@ TAM-Curso-2026/
 | `entrenar_modelo.py` | Entrena la red del cuaderno y guarda el artefacto `modelo/mnist_digits.keras` que consume la app |
 | `entrenar_comparacion.py` | Entrena la densa 64-64 y la convolucional del cuaderno de clase y guarda sus artefactos en `modelo/comparacion/` |
 | `tam_mnist/` | Núcleo reutilizable: preprocesamiento de imágenes (`preproceso.py`), modelo del cuaderno (`modelo.py`) y las dos redes comparadas (`comparacion.py`) |
+| `regresion/` | Pestaña de regresión: `backend.py` (datos, estimadores y métricas) y `tab.py` (explicación e interfaz) |
 | `agent/` | Pestaña del agente: `backend.py` (recuperación con Chroma y Ollama, guardrail de dominio), `tab.py` (interfaz) y `prompt.md` (arnés del dominio) |
 | `agent/docs/` | Biblioteca base del agente: el libro de circuitos de Kuphaldt, con fuente, licencia y `sha256` en `FUENTES.md` |
 | `tests/` | 47 tests de preprocesamiento, modelo, comparación, app y agente, sin navegador ni red |
@@ -52,7 +53,7 @@ La foto se sube una vez, arriba de las pestañas, y todas las vistas leen esa mi
 | `Red densa` | La red densa 64-16 de `CodeTAM.ipynb` prediciendo cada imagen subida, y la densa 64-64 del cuaderno de clase (55.050 parámetros) con su predicción y su tabla de capas |
 | `Red convolucional` | La de la celda 7 del cuaderno (50.186 parámetros): predicción, tabla de capas, los 32 filtros 3 × 3 de `Convolucion_1`, los 64 mapas de activación de `Convolucion_2` y la comparación con la densa sobre la misma entrada |
 | `Agente` | Chat sobre los PDFs de circuitos y dispositivos que cargues: índice Chroma en memoria con embeddings de Ollama, respuestas con archivo y página, y rechazo fijo para cualquier otro tema |
-| `Regresión` | Todavía no implementada: ajuste con ruido, comparación con la solución cerrada y efecto de la regularización |
+| `Regresión` | Ajuste de una recta sobre datos con ruido: fórmula cerrada, ridge con `λ` y red densa, con métricas contra el piso `σ²` y extrapolación. Arriba explica qué minimiza y cómo se resuelve |
 | `Series de tiempo` | Todavía no implementada: seno y coseno, partición temporal y error de pronóstico |
 
 Las dos redes de clase se entrenan con un script aparte y sus artefactos quedan en
