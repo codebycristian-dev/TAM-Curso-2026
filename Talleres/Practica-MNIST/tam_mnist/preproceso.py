@@ -41,6 +41,14 @@ STROKE_LIMIT = 20
 MIN_INK = 30.0
 # Fracción mínima del área de la imagen que debe ocupar el trazo elegido.
 MIN_BLOB_FRACTION = 0.0008
+# Percentil con el que se elige la polaridad del trazo. El trazo es la estructura de
+# mayor contraste local de la foto, no la que más masa suma: una foto con el papel en
+# sombra acumula mucha más "tinta" difusa que el trazo y, comparando masas, se elige la
+# polaridad equivocada y el dígito desaparece.
+POLARITY_PERCENTILE = 99.9
+# Un hueco con área mayor que este factor por el cuadrado del grosor del trazo es el ojo
+# del dígito (el centro de un 0, 6, 8 o 9), no el centro hueco de un trazo ancho.
+MAX_EYE_FACTOR = 6.0
 
 MENSAJE_SIN_DIGITO = "No se encontró un dígito visible en la imagen."
 MENSAJE_ARCHIVO_INVALIDO = "No se pudo leer el archivo: no parece ser una imagen PNG o JPG válida."
@@ -70,9 +78,17 @@ def ink_map(image: Image.Image) -> np.ndarray:
     """Devuelve qué tan lejos está cada píxel del fondo local, en unidades de gris.
 
     Compara contra un desenfoque amplio en lugar del brillo global, así una sombra
-    sobre el papel o una foto subexpuesta no cambian el resultado. La polaridad se
-    elige por masa: gana la hipótesis con más trazo.
+    sobre el papel o una foto subexpuesta no cambian el resultado. La polaridad se elige
+    por la cola alta del contraste (percentil 99.9): el trazo es la estructura más
+    contrastada de la foto y gana aunque una iluminación despareja aporte más masa total
+    que él. Comparar masas falla con lápiz claro y papel en sombra, que es exactamente el
+    caso que rompió una foto real: la masa daba "trazo claro" y el dígito desaparecía.
     """
+    if image.mode in ("RGBA", "LA", "P"):
+        # Un PNG con transparencia se compone sobre blanco: si no, el alfa se lee como negro.
+        image = Image.alpha_composite(
+            Image.new("RGBA", image.size, "white"), image.convert("RGBA")
+        ).convert("RGB")
     gray = ImageOps.grayscale(image)
     pixels = np.asarray(gray, dtype=np.float32)
     background = np.asarray(
@@ -81,7 +97,9 @@ def ink_map(image: Image.Image) -> np.ndarray:
 
     darker = np.clip(background - pixels, 0.0, None)  # lapicero sobre papel
     lighter = np.clip(pixels - background, 0.0, None)  # trazo claro sobre negro
-    return darker if float(darker.sum()) >= float(lighter.sum()) else lighter
+    dark_peak = float(np.percentile(darker, POLARITY_PERCENTILE))
+    light_peak = float(np.percentile(lighter, POLARITY_PERCENTILE))
+    return darker if dark_peak >= light_peak else lighter
 
 
 def otsu_threshold(values: np.ndarray) -> float:
@@ -249,8 +267,33 @@ def fill_holes(mask: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     return filled, holes
 
 
+def stroke_width(mask: np.ndarray) -> float:
+    """Grosor medio del trazo, estimado como `2 · área / perímetro`.
+
+    Para una banda larga y delgada, área sobre perímetro es la mitad del ancho; el factor
+    2 devuelve el ancho. Sirve para distinguir el ojo de un dígito del centro hueco de un
+    trazo más ancho que la ventana del fondo local.
+    """
+    area = float(mask.sum())
+    if area == 0.0:
+        return 0.0
+    interior = mask.copy()
+    interior[1:, :] &= mask[:-1, :]
+    interior[:-1, :] &= mask[1:, :]
+    interior[:, 1:] &= mask[:, :-1]
+    interior[:, :-1] &= mask[:, 1:]
+    perimeter = area - float(interior.sum())
+    return 2.0 * area / max(perimeter, 1.0)
+
+
 def stroke_mask(ink: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
-    """Binariza el mapa de tinta, se queda con el trazo más grande y lo rellena."""
+    """Binariza el mapa de tinta, se queda con el trazo más grande y rellena sus huecos.
+
+    El relleno es selectivo: solo se cierran los huecos del tamaño del grosor del trazo,
+    que son el centro que quedó sin tinta cuando el trazo es más ancho que la ventana del
+    fondo local. Un hueco mucho más grande que el trazo es el ojo del dígito, y rellenarlo
+    convierte un 6 en una mancha sólida que la red lee como otra clase.
+    """
     threshold = max(otsu_threshold(ink), MIN_INK)
     mask = ink >= threshold
     if not bool(mask.any()):
@@ -259,7 +302,11 @@ def stroke_mask(ink: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     mask = heaviest_blob(mask, ink)
     if int(mask.sum()) < max(20, int(MIN_BLOB_FRACTION * mask.size)):
         raise ValueError(MENSAJE_SIN_DIGITO)
-    return fill_holes(mask)
+
+    filled, holes = fill_holes(mask)
+    if float(holes.sum()) > MAX_EYE_FACTOR * stroke_width(mask) ** 2:
+        return mask, np.zeros_like(mask)
+    return filled, holes
 
 
 def place_at_mass_center(cropped: Image.Image) -> np.ndarray:

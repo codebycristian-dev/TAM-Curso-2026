@@ -1,7 +1,7 @@
 """Tests de la app de Streamlit, ejecutados sin navegador con `AppTest`.
 
 Comprueban el comportamiento visible: qué pasa cuando falta el artefacto, qué muestran las
-cuatro pestañas cuando el modelo ya está cargado y qué predice cada red sobre una foto.
+cinco pestañas cuando el modelo ya está cargado y qué predice cada red sobre una foto.
 """
 
 from pathlib import Path
@@ -23,13 +23,6 @@ PHOTO = Path(__file__).resolve().parent.parent / "muestras-reales" / "2.jpeg"
 TIMEOUT = 180
 
 
-@pytest.fixture
-def model_directory(tmp_path, monkeypatch):
-    """Aísla el artefacto de cada test en un directorio temporal."""
-    monkeypatch.setenv("TAM_MNIST_MODEL_DIR", str(tmp_path))
-    return tmp_path
-
-
 def _save_comparison_networks(directory):
     """Guarda las dos redes sin entrenar: alcanza para que las vistas se dibujen."""
     save_network(NOMBRE_DENSA, build_dense_network(), {"test_accuracy": 0.5}, directory)
@@ -37,8 +30,11 @@ def _save_comparison_networks(directory):
 
 
 def _upload_photo(app):
-    """Carga la foto en la única entrada de la página."""
-    app.file_uploader[0].set_value(("2.jpeg", PHOTO.read_bytes(), "image/jpeg"))
+    """Carga la foto en la entrada de imágenes, no en la de PDFs del agente."""
+    image_uploader = next(
+        element for element in app.file_uploader if element.label == "Imágenes del dígito"
+    )
+    image_uploader.set_value(("2.jpeg", PHOTO.read_bytes(), "image/jpeg"))
     return app.run()
 
 
@@ -51,22 +47,34 @@ def test_app_without_artifact_asks_to_train_the_model(model_directory):
     assert app.error, "la app tiene que avisar que falta el modelo"
 
 
-def test_app_with_artifact_shows_the_four_tabs_and_the_metrics(model_directory):
-    """La app queda con la entrada por foto y las tres vistas de las redes."""
+def test_app_with_artifact_shows_the_five_tabs_and_the_metrics(model_directory):
+    """La app queda con las cinco pestañas del curso y las métricas del artefacto."""
     save_artifact(build_model(), {"test_accuracy": 0.97, "test_loss": 0.1, "epochs": 5}, model_directory)
 
     app = AppTest.from_file(APP_FILE, default_timeout=TIMEOUT).run()
 
     assert not app.exception
     assert [tab.label for tab in app.tabs] == [
-        "📤 Subir imagen",
         "🔵 Red densa",
         "🟣 Red convolucional",
-        "⚖️ Comparación",
+        "▣ Agente",
+        "📈 Regresión",
+        "🌊 Series de tiempo",
     ]
     metric_labels = [metric.label for metric in app.metric]
     assert "Exactitud en prueba" in metric_labels
     assert app.dataframe, "la tabla de arquitectura del cuaderno"
+
+
+def test_pending_tabs_announce_they_are_not_implemented_yet(model_directory):
+    """Las pestañas sin implementar lo dicen en pantalla en vez de simular contenido."""
+    save_artifact(build_model(), {"test_accuracy": 0.97, "test_loss": 0.1}, model_directory)
+
+    app = AppTest.from_file(APP_FILE, default_timeout=TIMEOUT).run()
+
+    assert not app.exception
+    pending = [info.value for info in app.info if "todavía no está implementada" in info.value]
+    assert len(pending) == 1, "solo series avisa que falta"
 
 
 def test_app_asks_for_a_photo_before_predicting(model_directory):
@@ -98,7 +106,8 @@ def test_one_upload_feeds_the_predictions_and_every_view(model_directory):
     _save_comparison_networks(model_directory)
 
     app = AppTest.from_file(APP_FILE, default_timeout=TIMEOUT).run()
-    assert len(app.file_uploader) == 1, "la página se carga una sola vez"
+    image_uploaders = [element for element in app.file_uploader if element.label == "Imágenes del dígito"]
+    assert len(image_uploaders) == 1, "la página se carga una sola vez"
 
     app = _upload_photo(app)
 
@@ -131,3 +140,22 @@ def test_convolutional_view_shows_filters_and_activation_maps(model_directory):
     tables = [str(frame.value) for frame in app.dataframe]
     assert any("Convolucion_1" in table for table in tables)
     assert any("densa_1" in table for table in tables)
+
+
+def test_las_pestanas_explican_la_cuenta_con_la_foto_cargada(model_directory):
+    """Densa y convolucional muestran la cuenta hecha sobre la foto, no sólo el resultado."""
+    save_artifact(build_model(), {"test_accuracy": 0.9, "test_loss": 0.2}, model_directory)
+    _save_comparison_networks(model_directory)
+
+    app = AppTest.from_file(APP_FILE, default_timeout=TIMEOUT).run()
+    app = _upload_photo(app)
+
+    assert not app.exception
+    markdown = " ".join(block.value for block in app.markdown)
+    caption = " ".join(block.value for block in app.caption)
+
+    assert "Qué hace una red densa, en una cuenta" in markdown
+    assert "píxeles que más aportan" in caption
+    assert "Qué hace un filtro, en una cuenta" in markdown
+    assert "La cuenta en el píxel que más responde" in markdown
+    assert "Max pooling" in markdown

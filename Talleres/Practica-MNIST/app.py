@@ -1,16 +1,19 @@
-"""App de Streamlit de la práctica MNIST: subir una foto de un dígito.
+"""App de Streamlit de la práctica: dígitos MNIST, agente local y pestañas de teoría.
 
-Además de la red densa 64-16 del cuaderno `CodeTAM.ipynb`, la app muestra las dos redes
-del cuaderno de clase `experimentos/scratchpad_3.ipynb`: la densa 64-64 y la
-convolucional, cada una con su predicción y su anatomía, y una vista que las compara.
+La página reúne cinco pestañas: la red densa del cuaderno `CodeTAM.ipynb` (64-16) junto a la
+densa de clase (64-64), la convolucional del cuaderno `experimentos/scratchpad_4.ipynb` con
+sus filtros y mapas de activación y la comparación entre las dos, el agente local que responde
+sobre los PDFs de circuitos y dispositivos, la regresión lineal del cuaderno de clase y las
+series de tiempo. Las series todavía no están implementadas: avisan en pantalla en vez de
+simular lo que no hacen.
 
 Ejecutar desde la carpeta `Practica-MNIST/` con el entorno que tiene TensorFlow:
 
     streamlit run app.py
 
-La foto se sube una sola vez, en una sección de carga por encima de las pestañas: la
-pestaña `Subir imagen` la predice con la red densa 64-16 y las tres vistas de las otras
-redes leen esa misma foto, sin pedir una propia.
+La foto se sube una sola vez, en una sección de carga por encima de las pestañas: la pestaña
+de la red densa la predice con las dos redes densas y la convolucional lee esa misma foto, sin
+pedir una propia.
 
 La app sólo carga artefactos entrenados: `modelo/mnist_digits.keras` para la red
 densa 64-16 y `modelo/comparacion/` para las dos redes comparadas. Se generan con
@@ -21,12 +24,21 @@ import math
 from dataclasses import dataclass
 from pathlib import Path
 
-import matplotlib.pyplot as plt
+import matplotlib
 import numpy as np
 import pandas as pd
 import streamlit as st
 
-from tam_mnist.comparacion import (
+matplotlib.use("Agg")  # backend sin ventana: las figuras se dibujan con st.pyplot, no con Tk
+import matplotlib.pyplot as plt  # noqa: E402  (después de fijar el backend)
+
+from agent.tab import render_agent_tab  # noqa: E402
+from explicaciones import (  # noqa: E402
+    render_explicacion_convolucional,
+    render_explicacion_densa,
+)
+from regresion.tab import render_regresion_tab  # noqa: E402
+from tam_mnist.comparacion import (  # noqa: E402
     NOMBRE_CONVOLUCIONAL,
     NOMBRE_DENSA,
     REDES,
@@ -51,6 +63,11 @@ MENSAJE_SIN_REDES = (
 )
 MENSAJE_SIN_FOTO = "Subí una foto del dígito para ver la predicción y sus activaciones."
 IMAGE_TYPES = ["png", "jpg", "jpeg", "bmp", "webp", "gif"]
+
+SERIES_PENDIENTE = (
+    "Esta pestaña todavía no está implementada. Va a mostrar series de tiempo de seno y "
+    "coseno: partición temporal, pronóstico y error fuera del rango de entrenamiento."
+)
 
 
 st.set_page_config(page_title=PAGE_TITLE, page_icon="🔢", layout="wide")
@@ -109,8 +126,13 @@ def render_prediction(preview, prediction: Prediction, caption: str) -> None:
         render_probabilities(prediction)
 
 
+def render_pending_tab(mensaje: str) -> None:
+    """Aviso de una pestaña cuyo contenido todavía no está implementado."""
+    st.info(mensaje)
+
+
 def render_upload_tab(model, uploaded_files: list) -> None:
-    """Pestaña 1: predice con la red densa 64-16 cada una de las imágenes subidas."""
+    """Red densa 64-16 del cuaderno: predice cada una de las imágenes subidas."""
     st.subheader("Subí una imagen de un dígito escrito a mano")
     st.write(
         "Sirve una foto o un recorte del dígito: la app lo pasa a escala de grises, invierte el "
@@ -368,8 +390,8 @@ def main() -> None:
     st.title("🔢 Práctica MNIST: dígitos escritos a mano")
     st.write(
         "La red densa del cuaderno `CodeTAM.ipynb` predice el dígito de la foto que subas. "
-        "Las otras tres pestañas muestran las redes del cuaderno de clase "
-        "`experimentos/scratchpad_3.ipynb`: la densa, la convolucional y la comparación de las dos."
+        "La pestaña convolucional muestra la red del cuaderno de clase "
+        "`experimentos/scratchpad_4.ipynb` con sus filtros y mapas de activación."
     )
 
     artifact = load_trained_model(str(model_directory()))
@@ -385,17 +407,35 @@ def main() -> None:
 
     uploaded_files, data = render_shared_input()
 
-    upload_tab, dense_tab, conv_tab, comparison_tab = st.tabs(
-        ["📤 Subir imagen", "🔵 Red densa", "🟣 Red convolucional", "⚖️ Comparación"]
+    dense_tab, conv_tab, agent_tab, regression_tab, series_tab = st.tabs(
+        [
+            "🔵 Red densa",
+            "🟣 Red convolucional",
+            "▣ Agente",
+            "📈 Regresión",
+            "🌊 Series de tiempo",
+        ]
     )
-    with upload_tab:
-        render_upload_tab(model, uploaded_files)
     with dense_tab:
+        render_explicacion_densa(comparison_networks[NOMBRE_DENSA], data)
+        st.divider()
+        st.subheader("Red densa 64-16 del cuaderno")
+        render_upload_tab(model, uploaded_files)
+        st.divider()
         render_network_view(NOMBRE_DENSA, comparison_networks[NOMBRE_DENSA], data)
     with conv_tab:
+        render_explicacion_convolucional(comparison_networks[NOMBRE_CONVOLUCIONAL], data)
+        st.divider()
         render_network_view(NOMBRE_CONVOLUCIONAL, comparison_networks[NOMBRE_CONVOLUCIONAL], data)
-    with comparison_tab:
+        st.divider()
         render_comparison_tab(comparison_networks, data)
+    with agent_tab:
+        render_agent_tab()
+    with regression_tab:
+        render_regresion_tab()
+    with series_tab:
+        render_pending_tab(SERIES_PENDIENTE)
 
 
-main()
+if __name__ == "__main__":
+    main()
