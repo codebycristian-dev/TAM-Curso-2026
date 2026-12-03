@@ -1,0 +1,24 @@
+- generic [ref=e2]:
+  - link "Skip to main content" [ref=e3] [cursor=pointer]:
+    - /url: "#stMain"
+  - region "Sidebar" [ref=e4]:
+    - generic [ref=e9]:
+      - heading "El modelo" [level=2] [ref=e13]
+      - paragraph [ref=e22]: Entrenado con 5 épocas, lotes de 128 y 10,000 imágenes de prueba.
+      - heading "Arquitectura" [level=3] [ref=e26]
+  - generic [ref=e29]:
+    - banner [ref=e30]:
+      - button "Main menu" [ref=e35] [cursor=pointer]
+    - main [ref=e39]:
+      - generic [ref=e41]:
+        - 'heading "🔢 Práctica MNIST: dígitos escritos a mano" [level=1] [ref=e46]':
+          - text: "🔢 Práctica MNIST: dígitos escritos a mano"
+          - generic [ref=e47]:
+            - link "Link to heading":
+              - /url: "#1234-practica-mnist-digitos-escritos-a-mano"
+        - paragraph [ref=e52]:
+          - text: La red densa del cuaderno
+          - code [ref=e53]: CodeTAM.ipynb
+          - text: predice el dígito de la foto que subas. La pestaña convolucional muestra la red del cuaderno de clase
+          - code [ref=e54]: experimentos/scratchpad_4.ipynb
+          - text: con sus filtros y mapas de activación.

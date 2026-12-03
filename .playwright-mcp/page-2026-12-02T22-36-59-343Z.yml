@@ -1,0 +1,254 @@
+- generic [ref=e2]:
+  - link "Skip to main content" [ref=e3] [cursor=pointer]:
+    - /url: "#stMain"
+  - region "Sidebar" [ref=e7]:
+    - generic [ref=e12]:
+      - heading "El modelo" [level=2] [ref=e16]
+      - generic [ref=e19]:
+        - paragraph [ref=e23]: Exactitud en prueba
+        - paragraph [ref=e26]: 96.27%
+      - generic [ref=e29]:
+        - paragraph [ref=e33]: Pérdida en prueba
+        - paragraph [ref=e36]: "0.1197"
+      - paragraph [ref=e41]: Entrenado con 5 épocas, lotes de 128 y 10,000 imágenes de prueba.
+      - heading "Arquitectura" [level=3] [ref=e45]
+      - generic [ref=e50]:
+        - button "Show/hide columns" [ref=e54] [cursor=pointer]
+        - button "Download as CSV" [ref=e60] [cursor=pointer]
+        - button "Search" [ref=e66] [cursor=pointer]
+        - button "Fullscreen" [ref=e72] [cursor=pointer]
+      - paragraph [ref=e88]: "Parámetros entrenables: 51,450"
+      - separator [ref=e93]
+      - paragraph [ref=e98]:
+        - text: "Artefacto:"
+        - code [ref=e99]: /home/cristian/Documentos/repos-tam/TAM-Curso-2026/Talleres/Practica-MNIST/modelo
+      - button [ref=e102] [cursor=pointer]:
+        - paragraph [ref=e107]: Volver a cargar el modelo
+  - generic [ref=e4]:
+    - banner [ref=e110]:
+      - button "Main menu" [ref=e124] [cursor=pointer]
+    - main [ref=e5]:
+      - generic [ref=e128]:
+        - 'heading "🔢 Práctica MNIST: dígitos escritos a mano" [level=1] [ref=e133]':
+          - text: "🔢 Práctica MNIST: dígitos escritos a mano"
+          - generic [ref=e134]:
+            - link "Link to heading":
+              - /url: "#1234-practica-mnist-digitos-escritos-a-mano"
+        - paragraph [ref=e139]:
+          - text: La red densa del cuaderno
+          - code [ref=e140]: CodeTAM.ipynb
+          - text: predice el dígito de la foto que subas. La pestaña convolucional muestra la red del cuaderno de clase
+          - code [ref=e141]: experimentos/scratchpad_4.ipynb
+          - text: con sus filtros y mapas de activación.
+        - generic [ref=e143]:
+          - generic [ref=e144]:
+            - paragraph [ref=e147]: Imágenes del dígito
+            - button "Help for Imágenes del dígito" [ref=e151] [cursor=pointer]
+          - region "Imágenes del dígito" [ref=e155] [cursor=pointer]:
+            - button "file upload"
+            - button [ref=e157]:
+              - generic [ref=e159]:
+                - generic [aria-hidden] [ref=e161]: upload
+                - paragraph [ref=e164]: Upload
+            - generic [ref=e165]: 200MB per file • PNG, JPG, BMP, WEBP, GIF
+        - status [ref=e170]:
+          - paragraph [ref=e174]: Subí una foto del dígito para ver la predicción y sus activaciones.
+        - generic [ref=e176]:
+          - tablist [ref=e177]:
+            - tab [selected] [ref=e178] [cursor=pointer]:
+              - paragraph [ref=e180]: 🔵 Red densa
+            - tab [ref=e182] [cursor=pointer]:
+              - paragraph [ref=e184]: 🟣 Red convolucional
+            - tab [ref=e185] [cursor=pointer]:
+              - paragraph [ref=e187]: ▣ Agente
+            - tab [ref=e188] [cursor=pointer]:
+              - paragraph [ref=e190]: 📈 Regresión
+            - tab [ref=e191] [cursor=pointer]:
+              - paragraph [ref=e193]: 🌊 Series de tiempo
+          - tabpanel "🔵 Red densa" [ref=e194]:
+            - generic [ref=e195]:
+              - generic [ref=e199]:
+                - heading "Qué hace una red densa, en una cuenta" [level=3] [ref=e201]:
+                  - text: Qué hace una red densa, en una cuenta
+                  - generic [ref=e202]:
+                    - link "Link to heading":
+                      - /url: "#que-hace-una-red-densa-en-una-cuenta"
+                - paragraph [ref=e203]:
+                  - text: Una
+                  - strong [ref=e204]: neurona
+                  - text: "multiplica cada entrada por un peso, suma todo y le suma un número fijo:"
+                - paragraph [ref=e205]:
+                  - generic [ref=e206]:
+                    - math [ref=e208]:
+                      - generic [ref=e210]:
+                        - generic [ref=e211]: z
+                        - generic [ref=e212]: =
+                        - generic [ref=e213]:
+                          - generic [ref=e214]: w
+                          - generic [ref=e215]: "1"
+                        - generic [ref=e216]:
+                          - generic [ref=e217]: x
+                          - generic [ref=e218]: "1"
+                        - generic [ref=e219]: +
+                        - generic [ref=e220]:
+                          - generic [ref=e221]: w
+                          - generic [ref=e222]: "2"
+                        - generic [ref=e223]:
+                          - generic [ref=e224]: x
+                          - generic [ref=e225]: "2"
+                        - generic [ref=e226]: +
+                        - generic [ref=e227]: ⋯
+                        - generic [ref=e228]: +
+                        - generic [ref=e229]:
+                          - generic [ref=e230]: w
+                          - generic [ref=e231]: "784"
+                        - generic [ref=e232]:
+                          - generic [ref=e233]: x
+                          - generic [ref=e234]: "784"
+                        - generic [ref=e235]: +
+                        - generic [ref=e236]: b
+                    - generic [aria-hidden] [ref=e237]:
+                      - generic [ref=e238]: z =
+                      - generic [ref=e239]:
+                        - generic [ref=e240]:
+                          - text: w
+                          - generic [ref=e241]: "1"
+                        - generic [ref=e249]:
+                          - text: x
+                          - generic [ref=e250]: "1"
+                        - text: +
+                      - generic [ref=e258]:
+                        - generic [ref=e259]:
+                          - text: w
+                          - generic [ref=e260]: "2"
+                        - generic [ref=e268]:
+                          - text: x
+                          - generic [ref=e269]: "2"
+                        - text: +
+                      - generic [ref=e277]: ⋯ +
+                      - generic [ref=e278]:
+                        - generic [ref=e279]:
+                          - text: w
+                          - generic [ref=e280]: "784"
+                        - generic [ref=e289]:
+                          - text: x
+                          - generic [ref=e290]: "784"
+                        - text: +
+                      - generic [ref=e299]: b
+                - paragraph [ref=e300]:
+                  - text: Si el resultado es positivo lo deja pasar; si es negativo lo apaga. Eso es
+                  - strong [ref=e301]: ReLU
+                  - text: ", el único giro no lineal de la red. Una capa de 64 neuronas hace esa cuenta 64 veces sobre los mismos píxeles, cada una con sus propios pesos: en una línea,"
+                  - code [ref=e302]: h = ReLU(Wx + b)
+                  - text: .
+                - paragraph [ref=e303]:
+                  - text: La última capa devuelve
+                  - strong [ref=e304]: 10 números
+                  - text: ", uno por dígito, y"
+                  - strong [ref=e305]: softmax
+                  - text: "los convierte en probabilidades que suman 1:"
+                - paragraph [ref=e306]:
+                  - generic [ref=e307]:
+                    - math [ref=e309]:
+                      - generic [ref=e311]:
+                        - generic [ref=e312]: softmax
+                        - generic [ref=e313]: (
+                        - generic [ref=e314]: z
+                        - generic [ref=e315]:
+                          - generic [ref=e316]: )
+                          - generic [ref=e317]: k
+                        - generic [ref=e318]: =
+                        - generic [ref=e320]:
+                          - generic [ref=e321]:
+                            - generic [ref=e322]: e
+                            - generic [ref=e323]:
+                              - generic [ref=e324]: z
+                              - generic [ref=e325]: k
+                          - generic [ref=e326]:
+                            - generic [ref=e327]:
+                              - generic [ref=e328]: ∑
+                              - generic [ref=e329]: j
+                            - generic [ref=e330]:
+                              - generic [ref=e331]: e
+                              - generic [ref=e332]:
+                                - generic [ref=e333]: z
+                                - generic [ref=e334]: j
+                    - generic [aria-hidden] [ref=e335]:
+                      - generic [ref=e336]:
+                        - generic [ref=e337]: softmax
+                        - text: (z
+                        - generic [ref=e338]:
+                          - text: )
+                          - generic [ref=e339]: k
+                        - text: =
+                      - generic [ref=e352]:
+                        - generic [ref=e353]:
+                          - generic [ref=e354]:
+                            - text: ∑
+                            - generic [ref=e355]: j
+                          - generic [ref=e363]:
+                            - text: e
+                            - generic [ref=e370]:
+                              - text: z
+                              - generic [ref=e371]: j
+                        - generic [ref=e381]:
+                          - text: e
+                          - generic [ref=e388]:
+                            - text: z
+                            - generic [ref=e389]: k
+                - paragraph [ref=e400]:
+                  - text: El error que se minimiza es la
+                  - strong [ref=e401]: entropía cruzada
+                  - text: ","
+                  - generic [ref=e402]:
+                    - math [ref=e404]:
+                      - generic [ref=e406]:
+                        - generic [ref=e407]: −
+                        - generic [ref=e408]: log
+                        - generic: ⁡
+                        - generic [ref=e409]:
+                          - generic [ref=e410]: p
+                          - generic [ref=e411]: correcta
+                    - generic [ref=e413]:
+                      - text: −
+                      - generic [ref=e414]: log
+                      - generic [ref=e415]:
+                        - text: p
+                        - generic [ref=e416]: correcta
+                  - text: ": cuánta probabilidad le faltó darle a la respuesta buena. Con 90 % el costo es 0.105; con 1 %, 4.6. Esa es toda la teoría del entrenamiento."
+                - paragraph [ref=e426]:
+                  - strong [ref=e427]: "El límite de esta red:"
+                  - text: no sabe que los píxeles forman una imagen. Los recibe como una lista de 784 números sueltos, así que un 3 corrido cinco píxeles es, para ella, otra lista.
+              - group [ref=e430]:
+                - generic [ref=e432] [cursor=pointer]:
+                  - generic [aria-hidden] [ref=e434]: keyboard_arrow_right
+                  - paragraph [ref=e437]: Ver una neurona de esta red con la foto cargada
+              - separator [ref=e442]
+              - heading "Red densa 64-16 del cuaderno" [level=3] [ref=e447]:
+                - text: Red densa 64-16 del cuaderno
+                - generic [ref=e448]:
+                  - link "Link to heading":
+                    - /url: "#red-densa-64-16-del-cuaderno"
+              - heading "Subí una imagen de un dígito escrito a mano" [level=3] [ref=e453]:
+                - text: Subí una imagen de un dígito escrito a mano
+                - generic [ref=e454]:
+                  - link "Link to heading":
+                    - /url: "#subi-una-imagen-de-un-digito-escrito-a-mano"
+              - paragraph [ref=e459]: "Sirve una foto o un recorte del dígito: la app lo pasa a escala de grises, invierte el fondo si hace falta, recorta el trazo y lo centra en 28 × 28 píxeles, igual que el cuaderno."
+              - status [ref=e462]:
+                - paragraph [ref=e466]: Todavía no subiste ninguna imagen.
+              - separator [ref=e471]
+              - heading "Red densa 64-64" [level=3] [ref=e476]:
+                - text: Red densa 64-64
+                - generic [ref=e477]:
+                  - link "Link to heading":
+                    - /url: "#red-densa-64-64"
+              - paragraph [ref=e482]: Entrenada con 5 épocas y lotes de 128; exactitud en prueba 96.53%.
+              - separator [ref=e487]
+              - generic [ref=e492]:
+                - button "Show/hide columns" [ref=e496] [cursor=pointer]
+                - button "Download as CSV" [ref=e502] [cursor=pointer]
+                - button "Search" [ref=e508] [cursor=pointer]
+                - button "Fullscreen" [ref=e514] [cursor=pointer]
+              - paragraph [ref=e530]: "Parámetros entrenables: 55,050"
+              - paragraph [ref=e535]: "La red densa no tiene estructura espacial: cada píxel entra como una característica suelta, así que no hay filtros ni mapas de activación que mostrar."
