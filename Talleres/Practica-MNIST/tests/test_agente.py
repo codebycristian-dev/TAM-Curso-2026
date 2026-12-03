@@ -10,6 +10,7 @@ from pathlib import Path
 from streamlit.testing.v1 import AppTest
 
 from agent import backend
+from agent import tab as agent_tab
 
 APP_FILE = str(Path(__file__).resolve().parent.parent / "app.py")
 TIMEOUT = 180
@@ -142,8 +143,9 @@ def test_base_library_sources_document_citation_and_license():
     assert "Qué queda fuera" in sources, "el alcance tiene que estar declarado"
 
 
-def test_agent_tab_renders_its_controls_without_touching_ollama(trained_artifact):
+def test_agent_tab_renders_its_controls_without_touching_ollama(trained_artifact, monkeypatch):
     """La pestaña se dibuja con sus controles y no llama a Ollama al renderizar."""
+    monkeypatch.setenv("TAM_AGENT_AUTOINDEX", "0")
     app = AppTest.from_file(APP_FILE, default_timeout=TIMEOUT).run()
 
     assert not app.exception
@@ -151,11 +153,44 @@ def test_agent_tab_renders_its_controls_without_touching_ollama(trained_artifact
     assert "Agente local de circuitos y dispositivos" in markdown
 
     labels = [button.label for button in app.button]
-    assert "Indexar PDFs subidos" in labels
-    assert "Indexar biblioteca base (1 libro)" in labels
+    assert "Reindexar biblioteca base" in labels
     assert "Limpiar chat" in labels
+    assert "Indexar PDFs subidos" in labels
     assert "Quitar documentos" in labels
 
     assert "qwen2.5:1.5b" in app.selectbox[0].options
-    assert any(element.label == "PDFs de circuitos y dispositivos" for element in app.file_uploader)
+    # El corpus es la biblioteca base más los PDFs que suba el usuario: la pestaña tiene su
+    # propio uploader junto al de imágenes de MNIST, compartido por las vistas de dígitos.
+    uploader_labels = [element.label for element in app.file_uploader]
+    assert "PDFs de circuitos y dispositivos" in uploader_labels
+    assert "Imágenes del dígito" in uploader_labels
     assert any("Escribí tu pregunta" in element.placeholder for element in app.chat_input)
+
+
+def test_autoindex_is_on_by_default_and_disables_with_the_env_flag(monkeypatch):
+    """El indexado automático se apaga con una variable de entorno, para los tests."""
+    monkeypatch.delenv("TAM_AGENT_AUTOINDEX", raising=False)
+    assert agent_tab._autoindex_habilitado() is True
+
+    for value in ("0", "false", "FALSE", "no"):
+        monkeypatch.setenv("TAM_AGENT_AUTOINDEX", value)
+        assert agent_tab._autoindex_habilitado() is False, value
+
+    monkeypatch.setenv("TAM_AGENT_AUTOINDEX", "1")
+    assert agent_tab._autoindex_habilitado() is True
+
+
+def test_agent_tab_does_not_crash_when_ollama_is_down(trained_artifact, monkeypatch):
+    """Sin Ollama la pestaña avisa y sigue dibujándose: el indexado automático no la rompe."""
+    monkeypatch.delenv("TAM_AGENT_AUTOINDEX", raising=False)
+
+    def _sin_ollama(*args, **kwargs):
+        raise ConnectionError("connection refused")
+
+    monkeypatch.setattr(backend, "index_pdfs", _sin_ollama)
+    app = AppTest.from_file(APP_FILE, default_timeout=TIMEOUT).run()
+
+    assert not app.exception
+    errors = " ".join(element.value for element in app.error)
+    assert "No pude hablar con Ollama" in errors
+    assert "llama3.2:3b" in errors

@@ -1,13 +1,26 @@
-"""Pestaña del agente: carga de PDFs, índice local y chat con estética de terminal.
+"""Pestaña del agente: biblioteca base indexada, índice local y chat con estética de terminal.
+
+El corpus es la biblioteca base (el libro de circuitos que viaja en `docs/`) más los PDFs que
+el usuario suba en la pestaña. La base se indexa sola la primera vez; los PDFs subidos se
+agregan a la misma colección de la sesión con un botón, y «Quitar documentos» la vacía para
+volver a dejar solo la biblioteca base.
 
 El backend se importa dentro de la función a propósito: si falta el stack de LangChain, la
 página sigue funcionando para MNIST y esta pestaña explica cómo instalar lo que falta en vez de
 tumbar la app entera.
 """
 
+import os
+
 import streamlit as st
 
 MODELS = ["llama3.2:3b", "qwen2.5:1.5b", "qwen2.5:7b", "llama3.1:8b"]
+AUTOINDEX_ENV = "TAM_AGENT_AUTOINDEX"
+_AUTOINDEX_APAGADO = {"0", "false", "no"}
+_AVISO_SIN_INDICE = (
+    "La biblioteca base no está indexada: revisá que Ollama esté corriendo y usá "
+    "«Reindexar biblioteca base»."
+)
 RETRO_CSS = """
 <style>
 .st-key-agente {
@@ -56,11 +69,43 @@ NO_OLLAMA = (
 )
 
 
+def _autoindex_habilitado() -> bool:
+    """El indexado automático está prendido salvo que `TAM_AGENT_AUTOINDEX` lo apague.
+
+    La variable existe para que la suite de tests no dependa de Ollama ni indexe el libro.
+    """
+    return os.environ.get(AUTOINDEX_ENV, "1").strip().lower() not in _AUTOINDEX_APAGADO
+
+
 def _state() -> None:
     """Inicializa el estado del chat una sola vez por sesión."""
     st.session_state.setdefault("agente_mensajes", [])
     st.session_state.setdefault("agente_vectorstore", None)
     st.session_state.setdefault("agente_archivos", [])
+    st.session_state.setdefault("agente_autoindex_fallido", False)
+
+
+def _ensure_library_indexed(backend, model_name: str) -> None:
+    """Indexa la biblioteca base la primera vez que se abre la pestaña.
+
+    Se intenta una sola vez por sesión: si Ollama no está corriendo, la pestaña avisa y deja el
+    botón de reindexar para cuando el servicio esté arriba, en vez de reintentar en cada rerun.
+    """
+    if not _autoindex_habilitado():
+        return
+    if st.session_state.agente_vectorstore is not None:
+        return
+    if st.session_state.agente_autoindex_fallido:
+        st.caption(_AVISO_SIN_INDICE)
+        return
+
+    with st.spinner("Indexando la biblioteca base de circuitos…"):
+        ok = _index(backend, backend.base_documents(), model_name)
+    if ok:
+        # Rerun para que la lista de archivos indexados reemplace al aviso de "sin documentos".
+        st.rerun()
+    st.session_state.agente_autoindex_fallido = True
+    st.caption(_AVISO_SIN_INDICE)
 
 
 def _error_de_conexion(model_name: str) -> str:
@@ -88,11 +133,11 @@ def _index(backend, files: list[tuple[str, bytes]], model_name: str) -> bool:
 
 
 def _controls(backend) -> str:
-    """Panel de control de la pestaña: modelo, biblioteca base, PDFs e índice."""
+    """Panel de control de la pestaña: modelo, biblioteca base, PDFs subidos y chat."""
     st.markdown("### Agente local de circuitos y dispositivos")
     st.caption(
-        "Responde solo con los PDFs que cargues o con la biblioteca base. Usa Ollama en tu "
-        "equipo: ningún documento sale de la máquina."
+        "Responde con la biblioteca base de circuitos y dispositivos más los PDFs que subas "
+        "en esta sesión. Usa Ollama en tu equipo: ningún documento sale de la máquina."
     )
 
     models_column, documents_column = st.columns([2, 3], gap="large")
@@ -103,9 +148,12 @@ def _controls(backend) -> str:
             st.session_state.agente_mensajes = []
             st.rerun()
         if st.button("Quitar documentos", key="agente_quitar"):
+            # Se vacía toda la colección de la sesión: el indexado automático reconstruye la
+            # biblioteca base al rerunear, sin borrar ningún archivo de agent/docs/.
             st.session_state.agente_vectorstore = None
             st.session_state.agente_archivos = []
             st.session_state.agente_mensajes = []
+            st.session_state.agente_autoindex_fallido = False
             st.rerun()
 
     with documents_column:
@@ -117,11 +165,18 @@ def _controls(backend) -> str:
         )
         book_label = "libro" if len(books) == 1 else "libros"
         if st.button(
-            f"Indexar biblioteca base ({len(books)} {book_label})",
+            "Reindexar biblioteca base",
             key="agente_base",
-            type="primary",
+            help=(
+                f"Vuelve a indexar los {len(books)} {book_label} en la colección de esta sesión. "
+                "La primera indexación es automática."
+            ),
         ):
-            _index(backend, backend.base_documents(), model_name)
+            st.session_state.agente_autoindex_fallido = False
+            if _index(backend, backend.base_documents(), model_name):
+                st.rerun()
+            else:
+                st.session_state.agente_autoindex_fallido = True
 
         uploaded = st.file_uploader(
             "PDFs de circuitos y dispositivos",
@@ -130,7 +185,11 @@ def _controls(backend) -> str:
             key="agente_pdfs",
         )
         if st.button("Indexar PDFs subidos", key="agente_indexar"):
-            _index(backend, [(file.name, file.getvalue()) for file in uploaded or []], model_name)
+            # El backend deduplica por hash y trozos: subir de nuevo un PDF ya indexado es un
+            # no-op, así que conviene ser generoso y no filtrar a mano.
+            files = [(file.name, file.getvalue()) for file in uploaded or []]
+            if _index(backend, files, model_name):
+                st.rerun()
 
         if st.session_state.agente_archivos:
             st.caption("ARCHIVOS INDEXADOS")
@@ -190,4 +249,5 @@ def render_agent_tab() -> None:
     st.markdown(RETRO_CSS, unsafe_allow_html=True)
     with st.container(key="agente"):
         model_name = _controls(backend)
+        _ensure_library_indexed(backend, model_name)
         _chat(backend, model_name)

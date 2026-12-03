@@ -53,7 +53,7 @@ La foto se sube una vez, arriba de las pestañas, y todas las vistas leen esa mi
 | --- | --- |
 | `Red densa` | La red densa 64-16 de `CodeTAM.ipynb` prediciendo cada imagen subida, y la densa 64-64 del cuaderno de clase (55.050 parámetros) con su predicción y su tabla de capas |
 | `Red convolucional` | La de la celda 7 del cuaderno (50.186 parámetros): predicción, tabla de capas, los 32 filtros 3 × 3 de `Convolucion_1`, los 64 mapas de activación de `Convolucion_2` y la comparación con la densa sobre la misma entrada |
-| `Agente` | Chat sobre los PDFs de circuitos y dispositivos que cargues: índice Chroma en memoria con embeddings de Ollama, respuestas con archivo y página, y rechazo fijo para cualquier otro tema |
+| `Agente` | Chat sobre la biblioteca base de circuitos y dispositivos más los PDFs que subas en la sesión: índice Chroma en memoria con embeddings de Ollama, respuestas con archivo y página, y rechazo fijo para cualquier otro tema |
 | `Regresión` | Ajuste de una recta sobre datos con ruido: fórmula cerrada, ridge con `λ` y red densa, con métricas contra el piso `σ²` y extrapolación. Arriba explica qué minimiza y cómo se resuelve |
 | `Series de tiempo` | La receta del cuaderno `scratchpad_General(2).ipynb`: serie con tendencia y dos ciclos, corte **cronológico** 70/15/15, normalización con el entrenamiento y **ventanas deslizantes** `w → p`. Compara DNN, RNN, LSTM y GRU con los mismos 64 unidades |
 
@@ -65,12 +65,17 @@ python entrenar_comparacion.py                 # las dos redes, 5 épocas
 python entrenar_comparacion.py --redes densa   # sólo una de las dos
 ```
 
-**El agente.** La pestaña `Agente` responde únicamente con documentos de circuitos y
-dispositivos. Hay dos caminos para darle material:
+**El agente.** La pestaña `Agente` responde con la biblioteca base de circuitos y dispositivos
+más los PDFs que subas en la sesión. La base viaja con el repositorio y se indexa sola al abrir
+la pestaña por primera vez (con un spinner); el botón `Reindexar biblioteca base` fuerza el
+indexado de nuevo si hace falta.
 
-- **Biblioteca base** (botón `Indexar biblioteca base`): un solo libro de acceso abierto que
-  viaja con el repositorio en `agent/docs/` y cubre los conceptos básicos de circuitos.
-- **PDFs propios**: se suben desde la pestaña y se suman a la misma colección.
+Para ampliar el corpus, subí tus propios PDFs con el uploader `PDFs de circuitos y
+dispositivos` y apretá `Indexar PDFs subidos`: entran a la misma colección de la sesión, y el
+backend deduplica por `sha256`, así que resubir un archivo ya indexado es un no-op. El botón
+`Quitar documentos` vacía la colección de la sesión y deja solo la biblioteca base, sin borrar
+nada de `agent/docs/`. Todo vive en memoria: si abrís una sesión nueva, la base se reindexa y
+los PDFs subidos hay que subirlos otra vez. Ningún documento sale de la máquina.
 
 | Libro | Autor | Licencia | Páginas |
 | --- | --- | --- | --- |
@@ -78,8 +83,10 @@ dispositivos. Hay dos caminos para darle material:
 
 El alcance está acotado a ese texto a propósito: cubre electricidad y circuitos (Ohm,
 Kirchhoff, mallas y nodos, Thevenin y Norton, capacidad e inductancia) y deja fuera los
-semiconductores. Para preguntar por diodos o transistores hay que subir un PDF que los cubra.
-Los datos de la edición, la URL de descarga y el `sha256` están en `agent/docs/FUENTES.md`.
+semiconductores. Para preguntar por diodos o transistores podés subir el PDF correspondiente
+en la pestaña, o sumarlo como biblioteca base en `agent/docs/` si querés que esté en todas las
+sesiones. Los datos de la edición, la URL de descarga y el `sha256` están en
+`agent/docs/FUENTES.md`.
 
 Con embeddings `nomic-embed-text`, cada respuesta se arma sobre un índice Chroma en memoria y
 cita archivo y página; sin documentos indexados no contesta con conocimiento general, y
@@ -91,11 +98,13 @@ Todo corre en la máquina; lo único que hay que tener andando es Ollama:
 ```bash
 ollama serve                      # servicio local
 ollama pull nomic-embed-text      # embeddings del índice
-ollama pull qwen2.5:1.5b          # modelo liviano por defecto (la pestaña ofrece otros)
+ollama pull llama3.2:3b           # modelo de chat por defecto (la pestaña ofrece otros)
+ollama pull qwen2.5:1.5b          # alternativa liviana, por si el equipo va justo de memoria
 ```
 
-Si Ollama no está corriendo, la pestaña lo dice y el resto de la página sigue funcionando.
-Los documentos quedan en memoria: al cerrar la sesión hay que volver a indexarlos.
+Si Ollama no está corriendo, la pestaña lo dice y el resto de la página sigue funcionando;
+el indexado automático se reintenta con `Reindexar biblioteca base` una vez que el servicio
+esté arriba. Los documentos quedan en memoria: al cerrar la sesión hay que volver a indexarlos.
 
 `muestras-reales/` guarda siete fotos de dígitos hechos a mano y tomadas con el celular:
 `1`, `2`, `3`, `5`, `6`, `8` y `9`, con el dígito fotografiado como nombre de archivo. La del
@@ -131,7 +140,7 @@ mismo comando con el intérprete del entorno es `../../.venv/bin/python -m strea
 `--seed` y `--directory` (ver `python entrenar_modelo.py --help`). El artefacto
 queda en `modelo/`, ignorado por Git porque se regenera con el script.
 
-**Tests:** 86 pruebas, sin navegador y sin Ollama (la pestaña del agente se prueba
+**Tests:** 88 pruebas, sin navegador y sin Ollama (la pestaña del agente se prueba
 con su guardrail y las demás con su matemática):
 
 ```bash

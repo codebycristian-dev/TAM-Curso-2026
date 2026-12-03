@@ -26,8 +26,8 @@ REFUSAL = (
     "Dispositivos basándome en los documentos PDF que me proporciones."
 )
 NO_DOCUMENTS = (
-    "Primero indexá la biblioteca base de circuitos o subí tus propios PDFs: el agente sólo "
-    "responde con evidencia de los documentos cargados."
+    "La biblioteca base de circuitos todavía no está indexada. Volvé a intentar con «Reindexar "
+    "biblioteca base»: el agente sólo responde con evidencia de los documentos cargados."
 )
 GREETING = (
     "Soy un asistente especializado en Circuitos y Dispositivos Electrónicos. Cargá uno o "
